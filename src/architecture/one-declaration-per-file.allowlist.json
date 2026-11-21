@@ -1,0 +1,22 @@
+{
+  "src/check-supported-node.ts": {
+    "count": 7,
+    "reason": "маркеры корня рабочего пространства и репозитория, messageOf, isObject — шаги поиска манифеста в checkSupportedNode; SupportedNodeCheck и SupportedNodeCheckOptions — её ответ и опции"
+  },
+  "src/constants/node-range-operator.constant.ts": {
+    "count": 3,
+    "reason": "NodeRangeOperator выведен из значений NODE_RANGE_OPERATOR; NODE_RANGE_SYNTAX — запись тех же операторов в тексте диапазона: словарь, его тип и синтаксис обязаны меняться вместе"
+  },
+  "src/parse-node-range.ts": {
+    "count": 21,
+    "reason": "разборщик диапазонов npm semver: части версии, образцы записи и раскрытие x-range, тильды, каретки и дефиса — шаги parseNodeRange и normalizeNodeRange; сверяется с semver целиком fuzz-спекой"
+  },
+  "src/satisfies-node-range.ts": {
+    "count": 3,
+    "reason": "NODE_VERSION (образец X.Y.Z) и compare (сравнение кортежей) — шаги satisfiesNodeRange, вне неё не вызываются"
+  },
+  "src/unsupported-node-reason.ts": {
+    "count": 3,
+    "reason": "isPlainObject и kindOf — описание вида значения engines.node в тексте причины unsupportedNodeReason; вне этой функции не используются"
+  }
+}

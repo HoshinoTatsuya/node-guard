@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@hoshinotatsuya/node-guard": ["./src/index.ts"],
+      "@hoshinotatsuya/node-guard/preload": ["./src/preload.ts"]
+    }
+  },
+  "include": ["examples"]
+}
