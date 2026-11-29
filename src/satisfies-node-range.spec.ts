@@ -2,10 +2,10 @@ import { normalizeNodeRange } from './parse-node-range';
 import { satisfiesNodeRange } from './satisfies-node-range';
 
 /**
- * Каждое сравнение — в обе стороны границы: проверка «пускает» без проверки
- * «не пускает» зелена на разборщике, который пускает всё.
+ * Each comparison is checked on both sides of the bound: a "lets through" check without a
+ * "does not let through" check is green on a parser that lets everything through.
  */
-describe('satisfiesNodeRange: диапазоны npm semver', () => {
+describe('satisfiesNodeRange: npm semver ranges', () => {
   it.each([
     ['>=24.0.0', '24.0.0', true],
     ['>=24.0.0', '23.99.99', false],
@@ -26,16 +26,16 @@ describe('satisfiesNodeRange: диапазоны npm semver', () => {
     ['>=24.0.0 <25.0.0', '25.0.0', false],
     ['>=26.0.0 || ^24.11.0', '24.12.0', true],
     ['>=26.0.0 || ^24.11.0', '25.0.0', false],
-    // Пробел после оператора — та же запись (semver её принимает).
+    // A space after the operator is the same notation (semver accepts it).
     ['>= 24.0.0', '24.1.0', true],
     ['>= 24.0.0', '23.9.9', false],
-  ])('«%s» против %s → %s', (range, version, expected) => {
+  ])('"%s" against %s → %s', (range, version, expected) => {
     expect(satisfiesNodeRange(version, range)).toBe(expected);
   });
 
-  // Прежде — отказ «вне поддерживаемого синтаксиса»; теперь — семантика semver.
+  // Previously a refusal "outside the supported syntax"; now the semver semantics.
   it.each([
-    // `~` — до следующего минора; `~X` — до следующего мажора.
+    // `~` — up to the next minor; `~X` — up to the next major.
     ['~24.11.0', '24.11.9', true],
     ['~24.11.0', '24.12.0', false],
     ['~24.11.0', '24.10.9', false],
@@ -45,7 +45,7 @@ describe('satisfiesNodeRange: диапазоны npm semver', () => {
     ['~24', '25.0.0', false],
     ['~ 24.1', '24.1.5', true],
     ['~ 24.1', '24.2.0', false],
-    // Частичные версии и подстановки: `24` = `24.x` = `24.*` = `>=24.0.0 <25.0.0`.
+    // Partial versions and wildcards: `24` = `24.x` = `24.*` = `>=24.0.0 <25.0.0`.
     ['24', '24.99.0', true],
     ['24', '25.0.0', false],
     ['24', '23.99.99', false],
@@ -54,7 +54,7 @@ describe('satisfiesNodeRange: диапазоны npm semver', () => {
     ['24.*', '23.0.0', false],
     ['24.11.x', '24.11.3', true],
     ['24.11.x', '24.12.0', false],
-    // С оператором: `>=24` — от 24.0.0, `>24` — выше любой 24.x, `<=24.1` — любая 24.1.x.
+    // With an operator: `>=24` — from 24.0.0, `>24` — above any 24.x, `<=24.1` — any 24.1.x.
     ['>=24', '24.0.0', true],
     ['>=24', '23.99.99', false],
     ['>24', '25.0.0', true],
@@ -65,14 +65,14 @@ describe('satisfiesNodeRange: диапазоны npm semver', () => {
     ['<=24.1', '24.2.0', false],
     ['>=v24.0.0', '24.0.0', true],
     ['>=v24.0.0', '23.0.0', false],
-    // `^` у мажора 0 — до следующей ненулевой части, как у semver.
+    // `^` with major 0 — up to the next non-zero part, as in semver.
     ['^0.2.3', '0.2.9', true],
     ['^0.2.3', '0.3.0', false],
     ['^0.0.3', '0.0.3', true],
     ['^0.0.3', '0.0.4', false],
     ['^24', '24.5.0', true],
     ['^24', '25.0.0', false],
-    // Диапазон через дефис: нижний конец включительно, верхний частичный — до конца мажора.
+    // A hyphen range: the lower end inclusive, a partial upper one — up to the end of the major.
     ['18.0.0 - 20.x', '18.0.0', true],
     ['18.0.0 - 20.x', '20.99.0', true],
     ['18.0.0 - 20.x', '21.0.0', false],
@@ -81,61 +81,61 @@ describe('satisfiesNodeRange: диапазоны npm semver', () => {
     ['24.0.0 - 25.0.0', '25.0.1', false],
     ['24.1 - 24.2', '24.2.9', true],
     ['24.1 - 24.2', '24.3.0', false],
-    // Наборы с частичными версиями.
+    // Sets with partial versions.
     ['^24.0.0 || 24.x', '24.3.0', true],
     ['20.x || >=24', '22.0.0', false],
     ['20.x || >=24', '20.19.0', true],
-    // `*` внутри набора с границей — граница и решает (как у semver).
+    // `*` inside a set with a bound — the bound decides (as in semver).
     ['>=24 *', '24.0.0', true],
     ['>=24 *', '23.0.0', false],
-    // `>*` не пускает ничего.
+    // `>*` lets nothing through.
     ['>* || 24', '24.0.0', true],
     ['>* || 24', '25.0.0', false],
-  ])('«%s» против %s → %s', (range, version, expected) => {
+  ])('"%s" against %s → %s', (range, version, expected) => {
     expect(satisfiesNodeRange(version, range)).toBe(expected);
   });
 
   it.each([
-    ['>=24.0.0 ||', 'пустой набор'],
-    ['|| >=24.0.0', 'пустой набор'],
-    ['', 'пустой набор'],
-    ['   ', 'пустой набор'],
-    // «Пускает всё» — у semver валидно, здесь отказ: защита ровно против этого.
-    ['*', 'пускает любую версию'],
-    ['x', 'пускает любую версию'],
-    ['X.x.*', 'пускает любую версию'],
-    ['>=0.0.0', 'пускает любую версию'],
-    ['>=0', 'пускает любую версию'],
-    ['^*', 'пускает любую версию'],
-    ['~x', 'пускает любую версию'],
-    ['* - *', 'пускает любую версию'],
-    ['>=24.0.0 || *', 'пускает любую версию'],
-    // Неразборное — отказ, ответ на мусор не зависит от версии.
-    ['garbage', 'сравнение вне поддерживаемого синтаксиса'],
-    ['24 | 25', 'сравнение вне поддерживаемого синтаксиса'],
-    ['>=', 'сравнение вне поддерживаемого синтаксиса'],
-    ['>= ~24', 'сравнение вне поддерживаемого синтаксиса'],
-    ['18 - 20 - 22', 'сравнение вне поддерживаемого синтаксиса'],
-    ['>=18 - 20', 'сравнение вне поддерживаемого синтаксиса'],
-    ['24.0.0.0', 'сравнение вне поддерживаемого синтаксиса'],
-    ['^24.0.0 || 24.y', 'сравнение вне поддерживаемого синтаксиса'],
-    // Ведущий ноль — не версия и у semver.
-    ['>=024.0.0', 'сравнение вне поддерживаемого синтаксиса'],
-    // Предрелиз и сборка — отказ с причиной.
-    ['>=24.0.0-rc.1', 'предрелизная метка'],
-    ['24.0.0+build', 'предрелизная метка'],
-    ['18.0.0-0 - 20', 'предрелизная метка'],
-    ['>=99999999999999999999', 'безопасного целого'],
-  ])('«%s» — отказ, а не «пускает» или «не пускает»', (range, reason) => {
+    ['>=24.0.0 ||', 'an empty set'],
+    ['|| >=24.0.0', 'an empty set'],
+    ['', 'an empty set'],
+    ['   ', 'an empty set'],
+    // "Lets everything through" is valid in semver, here it is a refusal: the guard exists exactly against it.
+    ['*', 'lets any Node version through'],
+    ['x', 'lets any Node version through'],
+    ['X.x.*', 'lets any Node version through'],
+    ['>=0.0.0', 'lets any Node version through'],
+    ['>=0', 'lets any Node version through'],
+    ['^*', 'lets any Node version through'],
+    ['~x', 'lets any Node version through'],
+    ['* - *', 'lets any Node version through'],
+    ['>=24.0.0 || *', 'lets any Node version through'],
+    // Unparsable — a refusal, the answer to garbage does not depend on the version.
+    ['garbage', 'a comparison outside the supported syntax'],
+    ['24 | 25', 'a comparison outside the supported syntax'],
+    ['>=', 'a comparison outside the supported syntax'],
+    ['>= ~24', 'a comparison outside the supported syntax'],
+    ['18 - 20 - 22', 'a comparison outside the supported syntax'],
+    ['>=18 - 20', 'a comparison outside the supported syntax'],
+    ['24.0.0.0', 'a comparison outside the supported syntax'],
+    ['^24.0.0 || 24.y', 'a comparison outside the supported syntax'],
+    // A leading zero is not a version in semver either.
+    ['>=024.0.0', 'a comparison outside the supported syntax'],
+    // A prerelease and a build — a refusal with a reason.
+    ['>=24.0.0-rc.1', 'a prerelease tag'],
+    ['24.0.0+build', 'a prerelease tag'],
+    ['18.0.0-0 - 20', 'a prerelease tag'],
+    ['>=99999999999999999999', 'outside the safe integer range'],
+  ])('"%s" — a refusal, not "lets through" or "does not let through"', (range, reason) => {
     expect(() => satisfiesNodeRange('24.11.0', range)).toThrow(reason);
   });
 
-  it('версия не X.Y.Z (предрелизная сборка) — отказ', () => {
-    expect(() => satisfiesNodeRange('25.0.0-pre', '>=24.0.0')).toThrow('не версия X.Y.Z');
+  it('a version that is not X.Y.Z (a prerelease build) — a refusal', () => {
+    expect(() => satisfiesNodeRange('25.0.0-pre', '>=24.0.0')).toThrow('not an X.Y.Z version');
   });
 });
 
-describe('normalizeNodeRange: запись в раскрытом виде', () => {
+describe('normalizeNodeRange: the notation in expanded form', () => {
   it.each([
     ['>=24.0.0', '>=24.0.0'],
     ['>= 24.0.0 <25.0.0', '>=24.0.0 <25.0.0'],
@@ -155,8 +155,8 @@ describe('normalizeNodeRange: запись в раскрытом виде', () =
     expect(normalizeNodeRange(range)).toBe(expected);
   });
 
-  it('отказы — те же, что у разбора', () => {
-    expect(() => normalizeNodeRange('*')).toThrow('пускает любую версию');
-    expect(() => normalizeNodeRange('~24.0.0-rc')).toThrow('предрелизная метка');
+  it('the refusals are the same as for parsing', () => {
+    expect(() => normalizeNodeRange('*')).toThrow('lets any Node version through');
+    expect(() => normalizeNodeRange('~24.0.0-rc')).toThrow('a prerelease tag');
   });
 });

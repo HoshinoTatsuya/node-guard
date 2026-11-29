@@ -6,12 +6,12 @@ import { checkSupportedNode } from './check-supported-node';
 import type { NodeEnvironmentRequirements } from './types/node-environment-requirements.type';
 
 /**
- * Значение настройки, у которого `String()` / `JSON.stringify` бросают
- * (без прототипа, BigInt, цикл): текст отказа гейта строится без TypeError —
- * иначе понятный отказ («опечатка в требованиях», «среда не подходит»)
- * подменялся бы «Cannot convert object to primitive value».
+ * A setting value on which `String()` / `JSON.stringify` throw
+ * (no prototype, BigInt, a cycle): the gate refusal text is built without TypeError —
+ * otherwise a clear refusal ("a typo in the requirements", "the environment does not fit")
+ * would be replaced by "Cannot convert object to primitive value".
  */
-describe('checkSupportedNode: текст отказа на «странном» значении не бросает', () => {
+describe('checkSupportedNode: the refusal text on a "strange" value does not throw', () => {
   const FACTS = {
     openssl: '3.0.17',
     icu: '77.1',
@@ -33,14 +33,14 @@ describe('checkSupportedNode: текст отказа на «странном» 
       const { name, message } = error as Error;
       return { name, message };
     }
-    throw new Error('не бросило');
+    throw new Error('did not throw');
   };
   const cyclic = (): unknown => {
     const value: Record<string, unknown> = {};
     value.self = value;
     return value;
   };
-  // JSON.stringify бросает на цикле, String() — на значении без прототипа: оба запасных пути разом.
+  // JSON.stringify throws on a cycle, String() on a value without a prototype: both fallback paths at once.
   const cyclicBare = (): unknown => {
     const value = Object.create(null) as Record<string, unknown>;
     value.self = value;
@@ -49,11 +49,11 @@ describe('checkSupportedNode: текст отказа на «странном» 
 
   it.each([
     ['platforms', 'BigInt', (): unknown => BigInt(1), '1'],
-    ['platforms', 'цикл', cyclic, '[object Object]'],
-    ['platforms', 'цикл без прототипа', cyclicBare, '[object Object]'],
+    ['platforms', 'a cycle', cyclic, '[object Object]'],
+    ['platforms', 'a cycle without a prototype', cyclicBare, '[object Object]'],
     [
       'arches',
-      'с бросающим toJSON',
+      'with a throwing toJSON',
       (): unknown => ({
         toJSON: (): never => {
           throw new Error('toJSON');
@@ -61,48 +61,49 @@ describe('checkSupportedNode: текст отказа на «странном» 
       }),
       '[object Object]',
     ],
-  ])('%s: %s — исключение с текстом, а не TypeError', (name, _label, make, text) => {
+  ])('%s: %s — an exception with a text, not a TypeError', (name, _label, make, text) => {
     const environment = { [name]: make() } as unknown as NodeEnvironmentRequirements;
     expect(thrown(() => checkSupportedNode({ from, version: '24.0.0', environment, facts: FACTS }))).toEqual({
       name: 'Error',
-      message: `${name} — непустой список, получено ${text}`,
+      message: `${name} must be a non-empty list, got ${text}`,
     });
   });
 
-  it('minOpenssl без прототипа — исключение с текстом, а не TypeError', () => {
+  it('minOpenssl without a prototype — an exception with a text, not a TypeError', () => {
     const environment = { minOpenssl: Object.create(null) } as NodeEnvironmentRequirements;
     expect(thrown(() => checkSupportedNode({ from, version: '24.0.0', environment, facts: FACTS }))).toEqual({
       name: 'Error',
       message:
-        'minOpenssl — версия X.Y, X.Y.Z или X.Y.Z с буквенным патчем (1.1.1w), получено «[object Object]»',
+        'minOpenssl must be a version X.Y, X.Y.Z or X.Y.Z with a letter patch (1.1.1w), got "[object Object]"',
     });
   });
 
-  it('OpenSSL среды без прототипа — причина «не определить», а не TypeError', () => {
+  it('the environment OpenSSL without a prototype — the reason "cannot be determined", not a TypeError', () => {
     const facts = { ...FACTS, openssl: Object.create(null) as string };
     expect(
       checkSupportedNode({ from, version: '24.0.0', environment: { minOpenssl: '3.0' }, facts }),
     ).toEqual({
       ok: false,
-      reason: 'среда не подходит: версию OpenSSL не определить («[object Object]»), требуется ≥ 3.0',
+      reason:
+        'the environment does not fit: the OpenSSL version cannot be determined ("[object Object]"), ≥ 3.0 is required',
     });
   });
 
   it.each([
-    ['platforms', 'платформа linux'],
-    ['arches', 'архитектура x64'],
-  ])('%s со значением без прототипа — причина с текстом, а не TypeError', (name, head) => {
+    ['platforms', 'platform linux'],
+    ['arches', 'architecture x64'],
+  ])('%s with a value without a prototype — a reason with a text, not a TypeError', (name, head) => {
     const environment = { [name]: ['win32', Object.create(null)] } as unknown as NodeEnvironmentRequirements;
     expect(checkSupportedNode({ from, version: '24.0.0', environment, facts: FACTS })).toEqual({
       ok: false,
-      reason: `среда не подходит: ${head} вне разрешённых (win32, [object Object])`,
+      reason: `the environment does not fit: ${head} is not among the allowed ones (win32, [object Object])`,
     });
   });
 
-  it('версия без прототипа — отказ с причиной, а не TypeError', () => {
+  it('a version without a prototype — a refusal with a reason, not a TypeError', () => {
     expect(checkSupportedNode({ from, version: Object.create(null) as string })).toEqual({
       ok: false,
-      reason: `Node версии не строкой (object) — она не сверяется с engines.node «>=24» (${join(from, 'package.json')})`,
+      reason: `the Node version is not a string (object) — it cannot be checked against engines.node ">=24" (${join(from, 'package.json')})`,
     });
   });
 });

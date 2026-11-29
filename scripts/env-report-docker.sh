@@ -1,29 +1,29 @@
 #!/bin/sh
-# Отчёт среды на Linux (база: node:24-bookworm-slim) в контейнере без сети с
-# потолком памяти: cgroup читается, ICU полный, проверка среды отказывает на
-# чужой архитектуре кодом 1. Нужна сборка: pnpm build.
+# The environment report on Linux (base: node:24-bookworm-slim) in a container without a network and with
+# a memory cap: cgroup is read, ICU is full, the environment check refuses on
+# a foreign architecture with code 1. Requires a build: pnpm build.
 #
 #   sh scripts/env-report-docker.sh
 #
-# Код возврата 1 — отчёт или проверка среды на Linux не такие, как ожидается.
+# Exit code 1 — the report or the environment check on Linux is not as expected.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 IMAGE=${NODE_GUARD_ENV_IMAGE:-node:24-bookworm-slim}
-test -f "$ROOT/dist/index.js" || { echo "нет $ROOT/dist — сначала pnpm build" >&2; exit 2; }
+test -f "$ROOT/dist/index.js" || { echo "no $ROOT/dist — run pnpm build first" >&2; exit 2; }
 exec docker run --rm --network none --memory 256m --cpus 1 -v "$ROOT:/node-guard:ro" -w /tmp "$IMAGE" node -e '
 const g = require("/node-guard/dist/index.js");
 const fs = require("fs");
 const line = g.nodeEnvironmentReport();
 console.log(line);
 const failures = [];
-if (!/ linux\//.test(line)) failures.push("платформа не linux");
-if (!/cgroup 256 МиБ/.test(line)) failures.push("потолок cgroup 256 МиБ не прочитан");
-if (!/icu [0-9.]+ полный/.test(line)) failures.push("ICU не полный");
+if (!/ linux\//.test(line)) failures.push("the platform is not linux");
+if (!/cgroup 256 MiB/.test(line)) failures.push("the cgroup cap of 256 MiB was not read");
+if (!/icu [0-9.]+ full/.test(line)) failures.push("ICU is not full");
 fs.writeFileSync("/tmp/package.json", JSON.stringify({ engines: { node: ">=24" } }));
 const ok = g.checkSupportedNode({ from: "/tmp", environment: { platforms: ["linux"], minOpenssl: "3.0", fullIcu: true } });
-const wrongArch = g.checkSupportedNode({ from: "/tmp", environment: { arches: ["нет-такой"] } });
+const wrongArch = g.checkSupportedNode({ from: "/tmp", environment: { arches: ["no-such-arch"] } });
 console.log(JSON.stringify({ ok, wrongArch }));
-if (!ok.ok) failures.push("проверка среды отказала на подходящей: " + ok.reason);
-if (wrongArch.ok) failures.push("чужая архитектура пропущена");
+if (!ok.ok) failures.push("the environment check refused on a suitable environment: " + ok.reason);
+if (wrongArch.ok) failures.push("a foreign architecture was let through");
 if (failures.length) { console.error(failures.join("; ")); process.exit(1); }
 '

@@ -38,7 +38,7 @@ assertSupportedNode({
   // Search for package.json starts from YOUR module; from the package's own directory it would
   // find node_modules/@hoshinotatsuya/node-guard/package.json instead of your engines.
   from: __dirname,
-  label: 'api', // refusal: "api: запуск отменён — <reason>" on stderr, exit code 1
+  label: 'api', // refusal: "api: startup cancelled — <reason>" on stderr, exit code 1
   environment: {
     minOpenssl: '3.0.7',
     fullIcu: true,
@@ -65,10 +65,10 @@ NODE_GUARD_LABEL=api node --import @hoshinotatsuya/node-guard/preload dist/main.
 
 | Экспорт | Назначение |
 |---|---|
-| `assertSupportedNode({ from, label, environment? })` | проверка и отказ: `<label>: запуск отменён — <причина>` синхронно в дескриптор 2, затем `process.exit(1)` (и когда запись бросила `EAGAIN`/`EPIPE`) |
+| `assertSupportedNode({ from, label, environment? })` | проверка и отказ: `<label>: startup cancelled — <причина>` синхронно в дескриптор 2, затем `process.exit(1)` (и когда запись бросила `EAGAIN`/`EPIPE`) |
 | `checkSupportedNode({ from, version?, environment?, facts? })` | та же проверка без побочных эффектов: `{ ok: true, manifestPath, range }` или `{ ok: false, reason }`. `version` по умолчанию — `process.versions.node`, `facts` — текущий процесс |
 | `@hoshinotatsuya/node-guard/preload` | проверка до загрузки приложения (`--require` / `--import`) |
-| `nodeEnvironmentReport(environment?)` | одна строка: `node 24.22.1 (v8 …, openssl 3.0.17, icu 77.1 полный) linux/x64, куча V8 2096 МиБ, cgroup 512 МиБ, ядер 2` |
+| `nodeEnvironmentReport(environment?)` | одна строка: `node 24.22.1 (v8 …, openssl 3.0.17, icu 77.1 full) linux/x64, V8 heap 2096 MiB, cgroup 512 MiB, cpus 2` |
 | `readNodeEnvironment()` → `NodeEnvironment` | версии, полный ICU, платформа, архитектура, потолок кучи V8, потолок памяти cgroup, доступные ядра |
 | `nodeEnvironmentReasons(requirements, facts)` | причины, по которым среда не выполняет `NodeEnvironmentRequirements` (пусто — выполняет) |
 | `readCgroupMemoryLimit(read?)` | потолок памяти своей cgroup процесса (v2 — наименьший `memory.max` её и предков; v1 — `hierarchical_memory_limit`), `null` — потолка нет или не Linux |
@@ -96,7 +96,7 @@ NODE_GUARD_LABEL=api node --import @hoshinotatsuya/node-guard/preload dist/main.
 import { checkSupportedNode, nodeEnvironmentReport } from '@hoshinotatsuya/node-guard';
 
 console.log(nodeEnvironmentReport());
-// node 24.22.1 (v8 13.6.233.10, openssl 3.0.17, icu 77.1 полный) linux/x64, куча V8 2096 МиБ, cgroup 512 МиБ, ядер 2
+// node 24.22.1 (v8 13.6.233.10, openssl 3.0.17, icu 77.1 full) linux/x64, V8 heap 2096 MiB, cgroup 512 MiB, cpus 2
 
 const check = checkSupportedNode({ from: __dirname, version: '22.11.0' });
 if (check.ok) {
@@ -156,7 +156,7 @@ try {
 - cgroup v1 проверен только таблицей файлов, не на настоящем хосте v1; v2 — в контейнерах (Node 24
   и 26, в том числе `--cgroupns=host`).
 - Ядра — `os.availableParallelism()` (на Node 24+ учитывает квоту CPU).
-- Причины отказа и отчёт среды — на русском.
+- Причины отказа и отчёт среды — на английском.
 
 ## Поведение при отказе
 

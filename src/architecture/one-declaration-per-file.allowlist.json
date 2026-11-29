@@ -1,22 +1,22 @@
 {
   "src/check-supported-node.ts": {
     "count": 7,
-    "reason": "маркеры корня рабочего пространства и репозитория, messageOf, isObject — шаги поиска манифеста в checkSupportedNode; SupportedNodeCheck и SupportedNodeCheckOptions — её ответ и опции"
+    "reason": "the workspace and repository root markers, messageOf, isObject are the manifest search steps of checkSupportedNode; SupportedNodeCheck and SupportedNodeCheckOptions are its answer and options"
   },
   "src/constants/node-range-operator.constant.ts": {
     "count": 3,
-    "reason": "NodeRangeOperator выведен из значений NODE_RANGE_OPERATOR; NODE_RANGE_SYNTAX — запись тех же операторов в тексте диапазона: словарь, его тип и синтаксис обязаны меняться вместе"
+    "reason": "NodeRangeOperator is derived from the values of NODE_RANGE_OPERATOR; NODE_RANGE_SYNTAX is how the same operators are written in a range text: the vocabulary, its type and the syntax must change together"
   },
   "src/parse-node-range.ts": {
     "count": 21,
-    "reason": "разборщик диапазонов npm semver: части версии, образцы записи и раскрытие x-range, тильды, каретки и дефиса — шаги parseNodeRange и normalizeNodeRange; сверяется с semver целиком fuzz-спекой"
+    "reason": "the npm semver range parser: version parts, notation patterns and the expansion of x-ranges, tildes, carets and hyphens are the steps of parseNodeRange and normalizeNodeRange; it is checked against semver as a whole by the fuzz spec"
   },
   "src/satisfies-node-range.ts": {
     "count": 3,
-    "reason": "NODE_VERSION (образец X.Y.Z) и compare (сравнение кортежей) — шаги satisfiesNodeRange, вне неё не вызываются"
+    "reason": "NODE_VERSION (the X.Y.Z pattern) and compare (tuple comparison) are steps of satisfiesNodeRange, not called outside it"
   },
   "src/unsupported-node-reason.ts": {
     "count": 3,
-    "reason": "isPlainObject и kindOf — описание вида значения engines.node в тексте причины unsupportedNodeReason; вне этой функции не используются"
+    "reason": "isPlainObject and kindOf describe the kind of the engines.node value in the reason text of unsupportedNodeReason; not used outside this function"
   }
 }

@@ -24,8 +24,8 @@ const LINUX: NodeEnvironment = {
   cpus: 2,
 };
 
-describe('nodeEnvironmentReasons: среда шире версии', () => {
-  it('все требования выполнены — причин нет', () => {
+describe('nodeEnvironmentReasons: the environment beyond the version', () => {
+  it('all requirements are met — no reasons', () => {
     expect(
       nodeEnvironmentReasons(
         { minOpenssl: '3.0.17', fullIcu: true, platforms: ['linux', 'darwin'], arches: ['x64', 'arm64'] },
@@ -37,39 +37,39 @@ describe('nodeEnvironmentReasons: среда шире версии', () => {
   it.each([
     ['3.0', []],
     ['3.0.17', []],
-    ['3.0.18', ['OpenSSL 3.0.17+quic ниже требуемого 3.0.18']],
-    ['3.1', ['OpenSSL 3.0.17+quic ниже требуемого 3.1']],
+    ['3.0.18', ['OpenSSL 3.0.17+quic is below the required 3.0.18']],
+    ['3.1', ['OpenSSL 3.0.17+quic is below the required 3.1']],
     ['2.9.99', []],
-  ])('пол OpenSSL %s против 3.0.17+quic', (minOpenssl, expected) => {
+  ])('the OpenSSL floor %s against 3.0.17+quic', (minOpenssl, expected) => {
     expect(nodeEnvironmentReasons({ minOpenssl }, LINUX)).toEqual(expected);
   });
 
-  it('OpenSSL не определить (сборка без crypto) — отказ, а не пропуск', () => {
+  it('OpenSSL cannot be determined (a build without crypto) — a refusal, not a pass', () => {
     expect(nodeEnvironmentReasons({ minOpenssl: '3.0' }, { ...LINUX, openssl: undefined })).toEqual([
-      'версию OpenSSL не определить («undefined»), требуется ≥ 3.0',
+      'the OpenSSL version cannot be determined ("undefined"), ≥ 3.0 is required',
     ]);
   });
 
-  it('полный ICU: small-icu и сборка без Intl — разные причины', () => {
+  it('full ICU: small-icu and a build without Intl are different reasons', () => {
     expect([
       nodeEnvironmentReasons({ fullIcu: true }, { ...LINUX, fullIcu: false }),
       nodeEnvironmentReasons({ fullIcu: true }, { ...LINUX, fullIcu: false, icu: undefined }),
       nodeEnvironmentReasons({ fullIcu: false }, { ...LINUX, fullIcu: false }),
     ]).toEqual([
-      ['ICU 77.1 без полных данных (small-icu): локали, кроме английской, недоступны'],
-      ['Node собран без ICU (Intl), требуется полный ICU'],
+      ['ICU 77.1 without full data (small-icu): locales other than English are unavailable'],
+      ['Node is built without ICU (Intl), full ICU is required'],
       [],
     ]);
   });
 
-  it('платформа и архитектура вне списка — по причине на каждую', () => {
+  it('a platform and an architecture outside the list — a reason for each', () => {
     expect(nodeEnvironmentReasons({ platforms: ['darwin'], arches: ['arm64'] }, LINUX)).toEqual([
-      'платформа linux вне разрешённых (darwin)',
-      'архитектура x64 вне разрешённых (arm64)',
+      'platform linux is not among the allowed ones (darwin)',
+      'architecture x64 is not among the allowed ones (arm64)',
     ]);
   });
 
-  it('опечатка в требованиях — исключение: пустой список, OpenSSL не X.Y[.Z]', () => {
+  it('a typo in the requirements is an exception: an empty list, OpenSSL not X.Y[.Z]', () => {
     expect(() => nodeEnvironmentReasons({ platforms: [] }, LINUX)).toThrow('platforms');
     expect(() => nodeEnvironmentReasons({ arches: [] }, LINUX)).toThrow('arches');
     expect(() => nodeEnvironmentReasons({ minOpenssl: '3' }, LINUX)).toThrow('minOpenssl');
@@ -77,7 +77,7 @@ describe('nodeEnvironmentReasons: среда шире версии', () => {
   });
 });
 
-describe('checkSupportedNode / assertSupportedNode с требованиями к среде', () => {
+describe('checkSupportedNode / assertSupportedNode with environment requirements', () => {
   let root = '';
 
   beforeEach(() => {
@@ -92,7 +92,7 @@ describe('checkSupportedNode / assertSupportedNode с требованиями �
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('версия подходит, среда — нет: отказ с причинами среды', () => {
+  it('the version fits, the environment does not: a refusal with the environment reasons', () => {
     const result = checkSupportedNode({
       from: root,
       environment: { arches: ['arm64'], minOpenssl: '9.0' },
@@ -101,18 +101,18 @@ describe('checkSupportedNode / assertSupportedNode с требованиями �
     expect(result).toEqual({
       ok: false,
       reason:
-        'среда не подходит: OpenSSL 3.0.17+quic ниже требуемого 9.0; архитектура x64 вне разрешённых (arm64)',
+        'the environment does not fit: OpenSSL 3.0.17+quic is below the required 9.0; architecture x64 is not among the allowed ones (arm64)',
     });
   });
 
-  it('без требований — прежнее поведение; с выполненными — ok', () => {
+  it('without requirements — the previous behaviour; with met ones — ok', () => {
     expect(checkSupportedNode({ from: root }).ok).toBe(true);
     expect(checkSupportedNode({ from: root, environment: { platforms: ['linux'] }, facts: LINUX }).ok).toBe(
       true,
     );
   });
 
-  it('assertSupportedNode: архитектура процесса вне списка — строка в stderr и код 1', () => {
+  it('assertSupportedNode: the process architecture outside the list — a line to stderr and exit code 1', () => {
     const exit = jest.spyOn(process, 'exit').mockImplementation((code) => {
       throw new Error(`exit ${String(code)}`);
     });
@@ -121,10 +121,10 @@ describe('checkSupportedNode / assertSupportedNode с требованиями �
       .mockImplementation(() => 0);
     try {
       expect(() =>
-        assertSupportedNode({ from: root, label: 'APP', environment: { arches: ['нет-такой'] } }),
+        assertSupportedNode({ from: root, label: 'APP', environment: { arches: ['no-such-arch'] } }),
       ).toThrow('exit 1');
       expect(String(write.mock.calls[0]?.[1])).toBe(
-        `APP: запуск отменён — среда не подходит: архитектура ${process.arch} вне разрешённых (нет-такой)\n`,
+        `APP: startup cancelled — the environment does not fit: architecture ${process.arch} is not among the allowed ones (no-such-arch)\n`,
       );
     } finally {
       exit.mockRestore();
@@ -133,8 +133,8 @@ describe('checkSupportedNode / assertSupportedNode с требованиями �
   });
 });
 
-describe('среда текущего процесса и отчёт одной строкой', () => {
-  it('readNodeEnvironment — версии процесса, куча, ядра', () => {
+describe('the current process environment and the one-line report', () => {
+  it('readNodeEnvironment — the process versions, the heap, the cores', () => {
     const environment = readNodeEnvironment();
     expect({
       node: environment.node,
@@ -151,17 +151,17 @@ describe('среда текущего процесса и отчёт одной 
     });
   });
 
-  it('официальная сборка Node — полный ICU (русский месяц не по-английски)', () => {
+  it('an official Node build — full ICU (a Russian month name is not in English)', () => {
     expect(detectFullIcu()).toBe(true);
   });
 
-  it('small-icu (месяц по-английски) и сборка без Intl — не полный', () => {
+  it('small-icu (the month in English) and a build without Intl — not full', () => {
     const saved = globalThis.Intl;
     const replaceIntl = (value: unknown): void => {
       Object.defineProperty(globalThis, 'Intl', { value, configurable: true, writable: true });
     };
     try {
-      // small-icu: форматирование работает, но знает только английский.
+      // small-icu: formatting works, but knows only English.
       replaceIntl({
         DateTimeFormat: class {
           format = (): string => 'January';
@@ -181,9 +181,9 @@ describe('среда текущего процесса и отчёт одной 
     }
   });
 
-  it('отчёт: всё в одной строке, в фиксированном порядке', () => {
+  it('the report: everything in one line, in a fixed order', () => {
     expect(nodeEnvironmentReport(LINUX)).toBe(
-      'node 24.22.1 (v8 13.6.233.10, openssl 3.0.17+quic, icu 77.1 полный) linux/x64, куча V8 2095 МиБ, cgroup 512 МиБ, ядер 2',
+      'node 24.22.1 (v8 13.6.233.10, openssl 3.0.17+quic, icu 77.1 full) linux/x64, V8 heap 2095 MiB, cgroup 512 MiB, cpus 2',
     );
     expect(
       nodeEnvironmentReport({
@@ -194,7 +194,7 @@ describe('среда текущего процесса и отчёт одной 
         cgroupMemoryBytes: null,
       }),
     ).toBe(
-      'node 24.22.1 (v8 13.6.233.10, openssl нет, icu нет) linux/x64, куча V8 2095 МиБ, cgroup без потолка, ядер 2',
+      'node 24.22.1 (v8 13.6.233.10, openssl none, icu none) linux/x64, V8 heap 2095 MiB, cgroup unlimited, cpus 2',
     );
     expect(nodeEnvironmentReport()).not.toContain('\n');
   });
@@ -205,7 +205,7 @@ describe('среда текущего процесса и отчёт одной 
     [{ '/sys/fs/cgroup/memory/memory.limit_in_bytes': '268435456' }, 268_435_456],
     [{ '/sys/fs/cgroup/memory/memory.limit_in_bytes': '9223372036854771712' }, null],
     [{}, null],
-  ])('потолок cgroup: %p → %p', (files, expected) => {
+  ])('the cgroup cap: %p → %p', (files, expected) => {
     const read = (path: string): string => {
       const text = (files as Record<string, string>)[path];
       if (text === undefined) {

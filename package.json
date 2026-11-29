@@ -1,6 +1,6 @@
 {
   "name": "@hoshinotatsuya/node-guard",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Refuse to start a Node.js process outside its engines.node range or on an unsuitable environment (OpenSSL, ICU, platform, architecture, heap vs cgroup), with a one-line environment report and a strict npm-semver range parser.",
   "keywords": [
     "node",

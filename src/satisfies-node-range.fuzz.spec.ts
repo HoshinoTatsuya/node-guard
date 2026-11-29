@@ -3,21 +3,21 @@ import { satisfies, validRange } from 'semver';
 import { satisfiesNodeRange } from './satisfies-node-range';
 
 /**
- * Случайные записи диапазонов против оракула semver — закреплённая сверка
- * (прежде — разовый прогон: 20 000 записей × 189 версий, 3 776 409 сравнений,
- * 0 расхождений). Здесь — детерминированный сид и ограниченный размер, чтобы
- * сбой воспроизводился и прогон оставался коротким: 3 000 записей (1 135
- * различных — генератор тот же, что у разового прогона, и он повторяется) ×
- * 117 версий ≈ 133 тыс. сравнений.
+ * Random range notations against the semver oracle — a pinned cross-check
+ * (previously a one-off run: 20 000 notations × 189 versions, 3 776 409 comparisons,
+ * 0 mismatches). Here — a deterministic seed and a bounded size, so that
+ * a failure is reproducible and the run stays short: 3 000 notations (1 135
+ * distinct — the generator is the same as in the one-off run, and it repeats) ×
+ * 117 versions ≈ 133 k comparisons.
  *
- * Для каждой записи: принята нами — ответ совпадает с `semver.satisfies` на
- * каждой версии; отвергнута — semver её тоже не принимает, либо это
- * осознанный отказ («пускает всё» `*` или предрелиз).
+ * For each notation: accepted by us — the answer matches `semver.satisfies` on
+ * each version; rejected — semver does not accept it either, or it is
+ * a deliberate refusal ("lets everything through" `*` or a prerelease).
  */
 const SEED = 12_345;
 const RANGES = 3_000;
 
-/** ЛКГ с тем же сидом, что у разового прогона: сбой воспроизводится один в один. */
+/** An LCG with the same seed as in the one-off run: a failure is reproduced exactly. */
 const generator = (seed: number) => {
   let state = seed;
   return (n: number): number => {
@@ -61,7 +61,7 @@ function ranges(seed: number, count: number): string[] {
   });
 }
 
-describe(`satisfiesNodeRange против semver на случайных записях (сид ${SEED})`, () => {
+describe(`satisfiesNodeRange against semver on random notations (seed ${SEED})`, () => {
   const all = ranges(SEED, RANGES);
   const accepted: string[] = [];
   const refused: string[] = [];
@@ -74,7 +74,7 @@ describe(`satisfiesNodeRange против semver на случайных зап�
     }
   }
 
-  it('выборка не выродилась: 117 версий, больше 1000 различных записей, принятые и отказы', () => {
+  it('the sample did not degenerate: 117 versions, more than 1000 distinct notations, accepted ones and refusals', () => {
     expect({
       versions: VERSIONS.length,
       distinct: new Set(all).size > 1_000,
@@ -83,20 +83,20 @@ describe(`satisfiesNodeRange против semver на случайных зап�
     }).toEqual({ versions: 117, distinct: true, accepted: true, refused: true });
   });
 
-  it('принятые записи отвечают как semver на каждой версии', () => {
+  it('accepted notations answer like semver on each version', () => {
     const mismatches: string[] = [];
     for (const range of accepted) {
       for (const version of VERSIONS) {
         const ours = satisfiesNodeRange(version, range);
         if (ours !== satisfies(version, range)) {
-          mismatches.push(`«${range}» на ${version}: наш ${ours}`);
+          mismatches.push(`"${range}" on ${version}: ours ${ours}`);
         }
       }
     }
     expect(mismatches.slice(0, 10)).toEqual([]);
   });
 
-  it('отвергнутые записи — неразборны и для semver или осознанный отказ («пускает всё»)', () => {
+  it('rejected notations are unparsable for semver too or a deliberate refusal ("lets everything through")', () => {
     const wrong = refused.filter((range) => {
       const valid = validRange(range);
       return valid !== null && valid !== '*';

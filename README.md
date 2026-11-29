@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@hoshinotatsuya/node-guard.svg)](https://www.npmjs.com/package/@hoshinotatsuya/node-guard)
 [![CI](https://github.com/HoshinoTatsuya/node-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/HoshinoTatsuya/node-guard/actions/workflows/ci.yml)
 
-[Русская версия](README.ru.md) · [Changelog](CHANGELOG.md)
+[Russian version](README.ru.md) · [Changelog](CHANGELOG.md)
 
 Refuses to start a Node.js process whose version is outside the `engines.node` range of **your**
 `package.json`, or whose environment does not fit (OpenSSL, full ICU, platform, architecture, V8
@@ -38,7 +38,7 @@ assertSupportedNode({
   // Search for package.json starts from YOUR module; from the package's own directory it would
   // find node_modules/@hoshinotatsuya/node-guard/package.json instead of your engines.
   from: __dirname,
-  label: 'api', // refusal: "api: запуск отменён — <reason>" on stderr, exit code 1
+  label: 'api', // refusal: "api: startup cancelled — <reason>" on stderr, exit code 1
   environment: {
     minOpenssl: '3.0.7',
     fullIcu: true,
@@ -67,10 +67,10 @@ service's start command.
 
 | Export | Purpose |
 |---|---|
-| `assertSupportedNode({ from, label, environment? })` | the check plus the refusal: `<label>: запуск отменён — <reason>` written synchronously to fd 2, then `process.exit(1)` (also when the write throws `EAGAIN`/`EPIPE`) |
+| `assertSupportedNode({ from, label, environment? })` | the check plus the refusal: `<label>: startup cancelled — <reason>` written synchronously to fd 2, then `process.exit(1)` (also when the write throws `EAGAIN`/`EPIPE`) |
 | `checkSupportedNode({ from, version?, environment?, facts? })` | the same check without side effects: `{ ok: true, manifestPath, range }` or `{ ok: false, reason }`. `version` defaults to `process.versions.node`, `facts` to the current process |
 | `@hoshinotatsuya/node-guard/preload` | the check before the application loads (`--require` / `--import`) |
-| `nodeEnvironmentReport(environment?)` | one line: `node 24.22.1 (v8 …, openssl 3.0.17, icu 77.1 полный) linux/x64, куча V8 2096 МиБ, cgroup 512 МиБ, ядер 2` |
+| `nodeEnvironmentReport(environment?)` | one line: `node 24.22.1 (v8 …, openssl 3.0.17, icu 77.1 full) linux/x64, V8 heap 2096 MiB, cgroup 512 MiB, cpus 2` |
 | `readNodeEnvironment()` → `NodeEnvironment` | versions, full ICU, platform, arch, V8 heap limit, cgroup memory limit, available cores |
 | `nodeEnvironmentReasons(requirements, facts)` | reasons why an environment does not satisfy `NodeEnvironmentRequirements` (empty — satisfied) |
 | `readCgroupMemoryLimit(read?)` | memory limit of the process's own cgroup (v2: the smallest `memory.max` of it and its ancestors; v1: `hierarchical_memory_limit`), `null` — no limit or not Linux |
@@ -98,7 +98,7 @@ An empty list or a malformed `minOpenssl` throws: a typo must not silently disab
 import { checkSupportedNode, nodeEnvironmentReport } from '@hoshinotatsuya/node-guard';
 
 console.log(nodeEnvironmentReport());
-// node 24.22.1 (v8 13.6.233.10, openssl 3.0.17, icu 77.1 полный) linux/x64, куча V8 2096 МиБ, cgroup 512 МиБ, ядер 2
+// node 24.22.1 (v8 13.6.233.10, openssl 3.0.17, icu 77.1 full) linux/x64, V8 heap 2096 MiB, cgroup 512 MiB, cpus 2
 
 const check = checkSupportedNode({ from: __dirname, version: '22.11.0' });
 if (check.ok) {
@@ -158,7 +158,7 @@ disables the guard — write a real lower bound.
 - cgroup v1 was verified by a file table only, not on a real v1 host; v2 in containers (Node 24 and
   26, `--cgroupns=host` included).
 - `os.availableParallelism()` is used for cores (it respects CPU quotas on Node 24+).
-- Refusal reasons and the environment report are in Russian.
+- Refusal reasons and the environment report are in English.
 
 ## Failure behaviour
 

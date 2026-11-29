@@ -6,9 +6,9 @@ import { assertSupportedNode } from './assert-supported-node';
 import { unsupportedNodeReason } from './unsupported-node-reason';
 
 /**
- * Метка сервиса в строке отказа — параметр `label`.
+ * The service label in the refusal line is the `label` parameter.
  */
-describe('assertSupportedNode: отказ старта — строка в stderr и код 1', () => {
+describe('assertSupportedNode: a startup refusal — a line to stderr and exit code 1', () => {
   let root = '';
   let exit: jest.SpyInstance;
   let write: jest.SpyInstance;
@@ -18,8 +18,8 @@ describe('assertSupportedNode: отказ старта — строка в stder
     exit = jest.spyOn(process, 'exit').mockImplementation((code) => {
       throw new Error(`exit ${String(code)}`);
     });
-    // Отказ пишется синхронно в дескриптор 2 (fs.writeSync), а не через
-    // process.stderr: в пайп тот пишет асинхронно, и exit обрывал бы запись.
+    // The refusal is written synchronously to fd 2 (fs.writeSync), not through
+    // process.stderr: into a pipe that one writes asynchronously, and exit would cut the write off.
     write = jest
       .spyOn(require('node:fs') as typeof import('node:fs'), 'writeSync')
       .mockImplementation(() => 0);
@@ -35,8 +35,8 @@ describe('assertSupportedNode: отказ старта — строка в stder
     writeFileSync(join(directory, 'package.json'), JSON.stringify({ engines: { node: engines } }));
   };
 
-  it('манифест выше по дереву, текущий Node в engines — отказа нет', () => {
-    // Как в сборке: dist/src/common/runtime → package.json корня.
+  it('a manifest higher up the tree, the current Node within engines — no refusal', () => {
+    // As in a build: dist/src/common/runtime → the root package.json.
     const nested = join(root, 'dist', 'src', 'common', 'runtime');
     mkdirSync(nested, { recursive: true });
     manifest(root, `>=${process.versions.node}`);
@@ -49,7 +49,7 @@ describe('assertSupportedNode: отказ старта — строка в stder
     });
   });
 
-  it('монорепозиторий: пакет без engines — судит корень, отказа нет (проверка — checkSupportedNode)', () => {
+  it('a monorepo: a package without engines — the root judges, no refusal (the check is checkSupportedNode)', () => {
     const service = join(root, 'packages', 'svc');
     mkdirSync(service, { recursive: true });
     writeFileSync(join(service, 'package.json'), JSON.stringify({ name: 'svc' }));
@@ -60,22 +60,22 @@ describe('assertSupportedNode: отказ старта — строка в stder
     expect({ exit: exit.mock.calls, write: write.mock.calls }).toEqual({ exit: [], write: [] });
   });
 
-  it('текущий Node вне engines ближайшего манифеста — причина и код 1', () => {
+  it("the current Node outside the nearest manifest's engines — a reason and exit code 1", () => {
     const nested = join(root, 'dist', 'src');
     mkdirSync(nested, { recursive: true });
     manifest(root, '>=99.0.0');
-    // Ближайший — корень; манифест выше него (если он есть) не читается.
+    // The nearest one is the root; a manifest above it (if any) is not read.
 
     expect(() => assertSupportedNode({ from: nested, label: 'APP' })).toThrow('exit 1');
     expect(write.mock.calls).toEqual([
       [
         2,
-        `APP: запуск отменён — Node ${process.versions.node} не входит в engines.node «>=99.0.0» (${join(root, 'package.json')})\n`,
+        `APP: startup cancelled — Node ${process.versions.node} is not within engines.node ">=99.0.0" (${join(root, 'package.json')})\n`,
       ],
     ]);
   });
 
-  it('относительный from — поиск идёт от абсолютного пути и поднимается выше рабочего каталога', () => {
+  it('a relative from — the search goes from the absolute path and climbs above the working directory', () => {
     const nested = join(root, 'dist', 'src');
     mkdirSync(nested, { recursive: true });
     manifest(root, `>=${process.versions.node}`);
@@ -91,7 +91,7 @@ describe('assertSupportedNode: отказ старта — строка в stder
   });
 
   it.each(['EAGAIN', 'EPIPE'])(
-    'запись отказа бросила %s (неблокирующий stderr, закрытый пайп) — код 1 всё равно',
+    'the refusal write threw %s (a non-blocking stderr, a closed pipe) — exit code 1 anyway',
     (code) => {
       manifest(root, '>=999.0.0');
       write.mockImplementation(() => {
@@ -101,14 +101,14 @@ describe('assertSupportedNode: отказ старта — строка в stder
       const thrown = (() => {
         try {
           assertSupportedNode({ from: root, label: 'APP' });
-          return 'без исключения';
+          return 'no exception';
         } catch (error) {
           return (error as Error).message;
         }
       })();
 
-      // Отказ старта важнее строки о нём: без кода 1 процесс пошёл бы дальше
-      // на неподдерживаемом Node (или упал бы чужим исключением записи).
+      // The startup refusal is more important than the line about it: without exit code 1 the process would go on
+      // on an unsupported Node (or would fail with someone else's write exception).
       expect({ thrown, exit: exit.mock.calls, writes: write.mock.calls.length }).toEqual({
         thrown: 'exit 1',
         exit: [[1]],
@@ -117,9 +117,9 @@ describe('assertSupportedNode: отказ старта — строка в stder
     },
   );
 
-  it('манифеста нет ни в одном каталоге выше — отказ, а не пропуск', () => {
-    // Предусловие фикстуры: выше временного каталога манифеста нет. Если
-    // есть — тест падает здесь с названной причиной, а не проверяет не то.
+  it('no manifest in any directory above — a refusal, not a pass', () => {
+    // A fixture precondition: there is no manifest above the temporary directory. If there
+    // is one, the test fails here with a named reason instead of checking the wrong thing.
     const ancestors: string[] = [];
     for (let directory = root; ; directory = dirname(directory)) {
       if (existsSync(join(directory, 'package.json'))) {
@@ -135,57 +135,61 @@ describe('assertSupportedNode: отказ старта — строка в stder
     expect(write.mock.calls).toEqual([
       [
         2,
-        `APP: запуск отменён — package.json не найден ни в одном каталоге выше ${root} — поддерживаемую версию Node не определить\n`,
+        `APP: startup cancelled — package.json was not found in any directory above ${root} — the supported Node version cannot be determined\n`,
       ],
     ]);
   });
 });
 
-describe('unsupportedNodeReason: отказ старта на Node вне engines.node', () => {
+describe('unsupportedNodeReason: a startup refusal on a Node outside engines.node', () => {
   const manifest = (engines: unknown): string => JSON.stringify({ name: 'x', engines });
 
-  it('версия в диапазоне — причины нет; ниже границы — причина с версией и диапазоном', () => {
-    // Контроль в обе стороны: одна и та же граница пускает 24.0.0 и 24.21.0
-    // (образ) и не пускает 22.12.0 и 23.99.99.
+  it('a version within the range — no reason; below the bound — a reason with the version and the range', () => {
+    // A control both ways: the same bound lets 24.0.0 and 24.21.0 through
+    // (the image) and does not let 22.12.0 and 23.99.99 through.
     const text = manifest({ node: '>=24.0.0' });
 
     expect(unsupportedNodeReason('24.0.0', text, 'package.json')).toBeNull();
     expect(unsupportedNodeReason('24.21.0', text, 'package.json')).toBeNull();
     expect(unsupportedNodeReason('22.12.0', text, 'package.json')).toBe(
-      'Node 22.12.0 не входит в engines.node «>=24.0.0» (package.json)',
+      'Node 22.12.0 is not within engines.node ">=24.0.0" (package.json)',
     );
     expect(unsupportedNodeReason('23.99.99', text, 'package.json')).toBe(
-      'Node 23.99.99 не входит в engines.node «>=24.0.0» (package.json)',
+      'Node 23.99.99 is not within engines.node ">=24.0.0" (package.json)',
     );
   });
 
-  it('«не смогли определить» — отказ, а не пропуск', () => {
-    expect(unsupportedNodeReason('24.11.0', '{', 'p')).toMatch(/^p: не JSON/);
-    expect(unsupportedNodeReason('24.11.0', 'null', 'p')).toMatch(/^p: манифест не объект \(null\)/);
-    expect(unsupportedNodeReason('24.11.0', manifest(undefined), 'p')).toMatch(/engines\.node не задан/);
-    expect(unsupportedNodeReason('24.11.0', manifest({ node: 24 }), 'p')).toMatch(/engines\.node не задан/);
-    expect(unsupportedNodeReason('24.11.0', '"x"', 'p')).toMatch(/^p: манифест не объект \(string\)/);
-    // engines задан, но не объектом — своя причина, а не «engines.node не задан».
+  it('"could not determine" is a refusal, not a pass', () => {
+    expect(unsupportedNodeReason('24.11.0', '{', 'p')).toMatch(/^p: not JSON/);
+    expect(unsupportedNodeReason('24.11.0', 'null', 'p')).toMatch(
+      /^p: the manifest is not an object \(null\)/,
+    );
+    expect(unsupportedNodeReason('24.11.0', manifest(undefined), 'p')).toMatch(/engines\.node is not set/);
+    expect(unsupportedNodeReason('24.11.0', manifest({ node: 24 }), 'p')).toMatch(/engines\.node is not set/);
+    expect(unsupportedNodeReason('24.11.0', '"x"', 'p')).toMatch(
+      /^p: the manifest is not an object \(string\)/,
+    );
+    // engines is set, but not as an object — its own reason, not "engines.node is not set".
     for (const [engines, kind] of [
       ['>=24.0.0', 'string'],
-      [['>=24.0.0'], 'массив'],
+      [['>=24.0.0'], 'array'],
       [24, 'number'],
       [null, 'null'],
     ] as const) {
       const reason = unsupportedNodeReason('24.11.0', manifest(engines), 'p') ?? '';
-      expect(reason).toMatch(new RegExp(`^p: engines не объект \\(${kind}\\)`));
-      expect(reason).not.toContain('engines.node не задан');
+      expect(reason).toMatch(new RegExp(`^p: engines is not an object \\(${kind}\\)`));
+      expect(reason).not.toContain('engines.node is not set');
     }
-    // Контроль: engines-объект без node — по-прежнему «engines.node не задан».
+    // Control: an engines object without node — still "engines.node is not set".
     expect(unsupportedNodeReason('24.11.0', manifest({ npm: '>=10' }), 'p')).toMatch(
-      /^p: engines\.node не задан —/,
+      /^p: engines\.node is not set —/,
     );
-    // `>=24` с 0.2.0 — законная частичная запись; неразборная — `latest`.
-    expect(unsupportedNodeReason('24.11.0', manifest({ node: 'latest' }), 'p')).toMatch(/не разобрать/);
+    // `>=24` is a legitimate partial notation since 0.2.0; an unparsable one is `latest`.
+    expect(unsupportedNodeReason('24.11.0', manifest({ node: 'latest' }), 'p')).toMatch(/cannot be parsed/);
     expect(unsupportedNodeReason('24.11.0', manifest({ node: '>=24' }), 'p')).toBeNull();
-    // Предрелизная сборка node: в диапазон без метки не входит — отказ с причиной про метку (0.4.0).
+    // A prerelease node build: it is not within a range without a tag — a refusal with a reason about the tag (0.4.0).
     expect(unsupportedNodeReason('25.0.0-pre', manifest({ node: '>=24.0.0' }), 'p')).toMatch(
-      /предрелизная или ночная сборка/,
+      /is a prerelease or nightly build/,
     );
   });
 });

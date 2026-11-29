@@ -3,15 +3,15 @@ import { satisfies, validRange } from 'semver';
 import { satisfiesNodeRange } from './satisfies-node-range';
 
 /**
- * Оракул — пакет semver (только в тестах: в рантайме пустая запись и `*` у него
- * — «пускает всё», см. README). Сетка — записи × версии:
- *  - запись, которую наш разборщик ПРИНИМАЕТ, отвечает как `semver.satisfies`
- *    на каждой версии сетки;
- *  - запись, которую он ОТВЕРГАЕТ, отвергает и semver (`validRange` → null),
- *    либо это осознанный отказ: semver считает её «пускает всё» (`*`), либо
- *    в ней предрелизная метка. Иначе отказ на валидной записи был бы незаметен.
- * Такой тест ловит расхождения вроде прежнего `^0.x`, которых не видно на
- * точечных примерах (внешний аудит 13.11.2026).
+ * The oracle is the semver package (only in tests: at runtime an empty notation and `*` are
+ * "lets everything through" for it, see the README). The grid is notations × versions:
+ *  - a notation our parser ACCEPTS answers like `semver.satisfies`
+ *    on each version of the grid;
+ *  - a notation it REJECTS is rejected by semver too (`validRange` → null),
+ *    or it is a deliberate refusal: semver considers it "lets everything through" (`*`), or
+ *    it has a prerelease tag. Otherwise a refusal on a valid notation would go unnoticed.
+ * Such a test catches mismatches like the former `^0.x`, which are not visible on
+ * point examples (external audit 13.11.2026).
  */
 const VERSIONS = [
   '0.0.3',
@@ -67,13 +67,13 @@ const SIGNS = ['', '=', '>', '>=', '<', '<=', '~', '~>', '^'];
 const comparators = SIGNS.flatMap((sign) => PARTIALS.map((partial) => `${sign}${partial}`));
 const ranges = [
   ...comparators,
-  // Пары внутри набора, объединения, диапазоны через дефис.
+  // Pairs inside a set, unions, hyphen ranges.
   ...comparators.flatMap((a) => comparators.filter((_, i) => i % 11 === 0).map((b) => `${a} ${b}`)),
   ...comparators
     .filter((_, i) => i % 7 === 0)
     .flatMap((a) => comparators.filter((_, i) => i % 13 === 0).map((b) => `${a} || ${b}`)),
   ...PARTIALS.flatMap((a) => PARTIALS.map((b) => `${a} - ${b}`)),
-  // Пробел после оператора и прочие формы записи.
+  // A space after the operator and other notation forms.
   '>= 24.0.0',
   '>= 24.0.0 < 25.0.0',
   '~ 24.1',
@@ -99,10 +99,10 @@ const ranges = [
   '24.0.0.0',
 ];
 
-/** Предрелизная метка или сборка после версии: `24.0.0-rc.1`, `24.0.0+build`. */
+/** A prerelease tag or a build after a version: `24.0.0-rc.1`, `24.0.0+build`. */
 const PRERELEASE = /\d[-+][0-9A-Za-z]/;
 
-describe('satisfiesNodeRange совпадает с semver', () => {
+describe('satisfiesNodeRange agrees with semver', () => {
   const accepted: string[] = [];
   const refused: string[] = [];
   for (const range of ranges) {
@@ -114,28 +114,28 @@ describe('satisfiesNodeRange совпадает с semver', () => {
     }
   }
 
-  it('выборка не выродилась: много принятых записей и отказы каждого вида', () => {
+  it('the sample did not degenerate: many accepted notations and refusals of each kind', () => {
     expect(accepted.length).toBeGreaterThan(1500);
     expect(refused.filter((range) => validRange(range) === null).length).toBeGreaterThan(50);
     expect(refused.filter((range) => validRange(range) === '*').length).toBeGreaterThan(20);
     expect(refused.filter((range) => PRERELEASE.test(range)).length).toBeGreaterThan(20);
   });
 
-  it('принятая запись × каждая версия — тот же ответ, что у semver', () => {
+  it('an accepted notation × each version — the same answer as semver', () => {
     const mismatches: string[] = [];
     for (const range of accepted) {
       for (const version of VERSIONS) {
         const ours = satisfiesNodeRange(version, range);
         const theirs = satisfies(version, range);
         if (ours !== theirs) {
-          mismatches.push(`«${range}» ${version}: наш ${ours}, semver ${theirs}`);
+          mismatches.push(`"${range}" ${version}: ours ${ours}, semver ${theirs}`);
         }
       }
     }
     expect(mismatches).toEqual([]);
   });
 
-  it('отвергнутая запись — неразборная и для semver, либо осознанный отказ', () => {
+  it('a rejected notation is unparsable for semver too, or a deliberate refusal', () => {
     const unexplained = refused.filter(
       (range) => validRange(range) !== null && validRange(range) !== '*' && !PRERELEASE.test(range),
     );

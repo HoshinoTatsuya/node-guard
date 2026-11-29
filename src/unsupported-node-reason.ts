@@ -3,26 +3,26 @@ import { satisfiesNodeRange } from './satisfies-node-range';
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Вид значения для причины отказа: `null` и массив — отдельно от `object`. */
+/** The kind of a value for a refusal reason: `null` and an array separately from `object`. */
 const kindOf = (value: unknown): string => {
   if (value === null) {
     return 'null';
   }
-  return Array.isArray(value) ? 'массив' : typeof value;
+  return Array.isArray(value) ? 'array' : typeof value;
 };
 
 /**
- * Почему процесс не должен стартовать на версии node `version` (`X.Y.Z`), или
- * `null`, если она входит в `engines.node` манифеста.
+ * Why the process must not start on node version `version` (`X.Y.Z`), or
+ * `null` if it is within the manifest's `engines.node`.
  *
- * Та же проверка, что делает pnpm с `engineStrict` / `devEngines.runtime`, —
- * но для запуска `node` напрямую, мимо pnpm (CMD образа, мигратор в compose,
- * pm2). Там pnpm не участвует, и Node, подменённый в образе любым способом,
- * поднял бы прод без единой строки в логе.
+ * The same check pnpm does with `engineStrict` / `devEngines.runtime` —
+ * but for running `node` directly, bypassing pnpm (the image CMD, a migrator in compose,
+ * pm2). pnpm is not involved there, and a Node replaced in the image by any means
+ * would bring production up without a single line in the log.
  *
- * «Не смогли определить» — отказ, а не пропуск: манифест не JSON или не
- * объект, `engines` не объект, `engines.node` не задан, диапазон или версия вне
- * разбираемого синтаксиса — у каждого своя причина в ответе.
+ * "Could not determine" is a refusal, not a pass: the manifest is not JSON or not
+ * an object, `engines` is not an object, `engines.node` is not set, the range or the version is outside
+ * the parsable syntax — each has its own reason in the answer.
  */
 export function unsupportedNodeReason(
   version: string,
@@ -33,39 +33,39 @@ export function unsupportedNodeReason(
   try {
     manifest = JSON.parse(manifestText);
   } catch (error) {
-    return `${manifestPath}: не JSON (${error instanceof Error ? error.message : String(error)})`;
+    return `${manifestPath}: not JSON (${error instanceof Error ? error.message : String(error)})`;
   }
-  // Форма — до поля: у строки и массива `.engines` / `.node` — undefined, и
-  // причиной выходило «engines.node не задан», хотя он задан, но не той формы.
+  // The shape comes before the field: for a string and an array `.engines` / `.node` is undefined, and
+  // the reason came out as "engines.node is not set", although it is set, just of the wrong shape.
   if (!isPlainObject(manifest)) {
-    return `${manifestPath}: манифест не объект (${kindOf(manifest)}) — поддерживаемую версию Node не определить`;
+    return `${manifestPath}: the manifest is not an object (${kindOf(manifest)}) — the supported Node version cannot be determined`;
   }
   const { engines } = manifest;
   if (engines !== undefined && !isPlainObject(engines)) {
-    return `${manifestPath}: engines не объект (${kindOf(engines)}) — ожидается { "node": "<диапазон>" }, поддерживаемую версию Node не определить`;
+    return `${manifestPath}: engines is not an object (${kindOf(engines)}) — expected { "node": "<range>" }, the supported Node version cannot be determined`;
   }
   const range = engines?.node;
   if (range === undefined) {
-    return `${manifestPath}: engines.node не задан — поддерживаемую версию Node не определить`;
+    return `${manifestPath}: engines.node is not set — the supported Node version cannot be determined`;
   }
   if (typeof range !== 'string') {
-    return `${manifestPath}: engines.node не задан строкой (${range === null ? 'null' : typeof range}) — поддерживаемую версию Node не определить`;
+    return `${manifestPath}: engines.node is not set as a string (${range === null ? 'null' : typeof range}) — the supported Node version cannot be determined`;
   }
   if (typeof version !== 'string') {
-    // Проверка регуляркой привела бы значение к строке — и на значении без
-    // прототипа бросила бы TypeError вместо причины.
-    return `Node версии не строкой (${kindOf(version)}) — она не сверяется с engines.node «${range}» (${manifestPath})`;
+    // A regex check would coerce the value to a string — and on a value without a
+    // prototype it would throw TypeError instead of a reason.
+    return `the Node version is not a string (${kindOf(version)}) — it cannot be checked against engines.node "${range}" (${manifestPath})`;
   }
   if (/^\d+\.\d+\.\d+[-+]/.test(version)) {
-    // Не «не разобрать»: версия разобрана, но с меткой — и не входит ни в один
-    // диапазон без метки (как у semver.satisfies без includePrerelease).
-    return `Node ${version} — предрелизная или ночная сборка: она не входит в engines.node «${range}» (${manifestPath}), диапазоны без метки предрелизы не пускают`;
+    // Not "cannot parse": the version is parsed, but with a tag — and it is in no
+    // range without a tag (as with semver.satisfies without includePrerelease).
+    return `Node ${version} is a prerelease or nightly build: it is not within engines.node "${range}" (${manifestPath}), ranges without a tag do not let prereleases through`;
   }
   try {
     return satisfiesNodeRange(version, range)
       ? null
-      : `Node ${version} не входит в engines.node «${range}» (${manifestPath})`;
+      : `Node ${version} is not within engines.node "${range}" (${manifestPath})`;
   } catch (error) {
-    return `${manifestPath}: engines.node «${range}» против Node ${version} не разобрать (${error instanceof Error ? error.message : String(error)})`;
+    return `${manifestPath}: engines.node "${range}" against Node ${version} cannot be parsed (${error instanceof Error ? error.message : String(error)})`;
   }
 }

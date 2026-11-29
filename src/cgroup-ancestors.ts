@@ -1,7 +1,7 @@
 /**
- * Путь cgroup и все его предки до корня монтирования: `/a/b` → `/a/b`, `/a`, ``.
- * Путь с `..` (cgroup вне своего пространства имён) — только корень: подниматься
- * по чужому дереву нечего.
+ * A cgroup path and all its ancestors up to the mount root: `/a/b` → `/a/b`, `/a`, ``.
+ * A path with `..` (a cgroup outside its namespace) — only the root: there is nothing to climb
+ * in someone else's tree.
  */
 export function cgroupAncestors(path: string): string[] {
   const parts = path.split('/').filter((part) => part !== '');

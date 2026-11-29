@@ -5,12 +5,12 @@ import { dirname, join } from 'node:path';
 import { checkSupportedNode } from './check-supported-node';
 
 /**
- * Монорепозиторий: пакет рабочего пространства engines обычно не пишет, его
- * задаёт корень. Каждая фикстура строится так, чтобы ответ «нашёл не тот
- * манифест» отличался от правильного: у манифестов на разных уровнях —
- * РАЗНЫЕ диапазоны, и версия проверки входит ровно в один из них.
+ * A monorepo: a workspace package usually does not write engines, the
+ * root sets it. Each fixture is built so that the answer "found the wrong
+ * manifest" differs from the correct one: manifests at different levels have
+ * DIFFERENT ranges, and the checked version falls within exactly one of them.
  */
-describe('checkSupportedNode: поиск engines.node вверх по дереву', () => {
+describe('checkSupportedNode: searching for engines.node up the tree', () => {
   let root = '';
 
   beforeEach(() => {
@@ -28,7 +28,7 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     return path;
   };
 
-  it('пакет рабочего пространства без engines — судит корень с engines (в обе стороны границы)', () => {
+  it('a workspace package without engines — the root with engines judges (on both sides of the bound)', () => {
     const service = join(root, 'packages', 'svc');
     write(service, { name: 'svc' });
     const rootManifest = write(root, { name: 'mono', engines: { node: '>=24.0.0' } });
@@ -40,22 +40,22 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     });
     expect(checkSupportedNode({ from: service, version: '23.99.99' })).toEqual({
       ok: false,
-      reason: `Node 23.99.99 не входит в engines.node «>=24.0.0» (${rootManifest})`,
+      reason: `Node 23.99.99 is not within engines.node ">=24.0.0" (${rootManifest})`,
     });
   });
 
-  it('ближайший манифест с engines выигрывает у корня', () => {
+  it('the nearest manifest with engines wins over the root', () => {
     const service = join(root, 'packages', 'svc');
     const serviceManifest = write(service, { name: 'svc', engines: { node: '>=99.0.0' } });
     write(root, { name: 'mono', engines: { node: '>=24.0.0' } });
 
     expect(checkSupportedNode({ from: service, version: '24.0.0' })).toEqual({
       ok: false,
-      reason: `Node 24.0.0 не входит в engines.node «>=99.0.0» (${serviceManifest})`,
+      reason: `Node 24.0.0 is not within engines.node ">=99.0.0" (${serviceManifest})`,
     });
   });
 
-  it('engines без node (только npm) — пропускается так же, как манифест без engines', () => {
+  it('engines without node (only npm) is skipped the same way as a manifest without engines', () => {
     const service = join(root, 'packages', 'svc');
     write(service, { name: 'svc', engines: { npm: '>=10' } });
     const rootManifest = write(root, { name: 'mono', engines: { node: '24.x' } });
@@ -71,9 +71,9 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
     ['lerna.json', '{}'],
   ])(
-    'корень рабочего пространства (%s) без engines — отказ, манифест выше корня не читается',
+    'a workspace root (%s) without engines — a refusal, the manifest above the root is not read',
     (marker, text) => {
-      // Выше репозитория — чужой манифест, который ПУСТИЛ бы эту версию.
+      // Above the repository is a foreign manifest that WOULD let this version through.
       const repository = join(root, 'repo');
       const service = join(repository, 'packages', 'svc');
       const serviceManifest = write(service, { name: 'svc' });
@@ -83,12 +83,12 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
 
       expect(checkSupportedNode({ from: service, version: '24.0.0' })).toEqual({
         ok: false,
-        reason: `engines.node не задан ни в одном package.json от ${service} до корня рабочего пространства ${repository} (проверены: ${serviceManifest}, ${repositoryManifest}) — поддерживаемую версию Node не определить`,
+        reason: `engines.node is not set in any package.json from ${service} to the workspace root ${repository} (checked: ${serviceManifest}, ${repositoryManifest}) — the supported Node version cannot be determined`,
       });
     },
   );
 
-  it('корень рабочего пространства по полю workspaces — тоже граница подъёма', () => {
+  it('a workspace root by the workspaces field is a boundary of the climb too', () => {
     const repository = join(root, 'repo');
     const service = join(repository, 'packages', 'svc');
     write(service, { name: 'svc' });
@@ -98,27 +98,30 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     const result = checkSupportedNode({ from: service, version: '24.0.0' });
 
     expect(result.ok).toBe(false);
-    expect(result.ok ? '' : result.reason).toContain(`до корня рабочего пространства ${repository}`);
+    expect(result.ok ? '' : result.reason).toContain(`to the workspace root ${repository}`);
   });
 
   it.each([
-    ['каталог', (path: string) => mkdirSync(path)],
-    ['файл (worktree, подмодуль)', (path: string) => writeFileSync(path, 'gitdir: /elsewhere\n')],
-  ])('корень репозитория (.git — %s) без engines — отказ, манифест выше не читается', (_, makeGit) => {
-    const repository = join(root, 'repo');
-    const service = join(repository, 'packages', 'svc');
-    write(service, { name: 'svc' });
-    write(repository, { name: 'mono', private: true });
-    makeGit(join(repository, '.git'));
-    write(root, { name: 'home', engines: { node: '>=24.0.0' } });
+    ['a directory', (path: string) => mkdirSync(path)],
+    ['a file (worktree, submodule)', (path: string) => writeFileSync(path, 'gitdir: /elsewhere\n')],
+  ])(
+    'a repository root (.git is %s) without engines — a refusal, the manifest above is not read',
+    (_, makeGit) => {
+      const repository = join(root, 'repo');
+      const service = join(repository, 'packages', 'svc');
+      write(service, { name: 'svc' });
+      write(repository, { name: 'mono', private: true });
+      makeGit(join(repository, '.git'));
+      write(root, { name: 'home', engines: { node: '>=24.0.0' } });
 
-    const result = checkSupportedNode({ from: service, version: '24.0.0' });
+      const result = checkSupportedNode({ from: service, version: '24.0.0' });
 
-    expect(result.ok).toBe(false);
-    expect(result.ok ? '' : result.reason).toContain(`до корня репозитория ${repository}`);
-  });
+      expect(result.ok).toBe(false);
+      expect(result.ok ? '' : result.reason).toContain(`to the repository root ${repository}`);
+    },
+  );
 
-  it('engines в корне репозитория (.git рядом) — судит он', () => {
+  it('engines at the repository root (.git next to it) — it judges', () => {
     const repository = join(root, 'repo');
     const service = join(repository, 'packages', 'svc');
     write(service, { name: 'svc' });
@@ -132,9 +135,9 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     });
   });
 
-  it('контроль: без признака рабочего пространства подъём доходит до манифеста выше', () => {
-    // Та же раскладка, что выше, но без pnpm-workspace.yaml, workspaces и .git: ответ
-    // обязан отличаться, иначе тесты выше зелены на «никогда не подниматься».
+  it('control: without a workspace marker the climb reaches the manifest above', () => {
+    // The same layout as above, but without pnpm-workspace.yaml, workspaces and .git: the answer
+    // must differ, otherwise the tests above are green on "never climb".
     const repository = join(root, 'repo');
     const service = join(repository, 'packages', 'svc');
     write(service, { name: 'svc' });
@@ -149,28 +152,35 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
   });
 
   it.each([
-    ['не JSON', '{', /не JSON/],
-    // «engines не объект», а не «engines.node не задан»: он задан, но не той формы.
-    ['engines строкой', { engines: '>=24.0.0' }, /: engines не объект \(string\)/],
-    ['engines массивом', { engines: ['>=24.0.0'] }, /: engines не объект \(массив\)/],
-    ['engines null', { engines: null }, /: engines не объект \(null\)/],
-    ['engines.node не строка', { engines: { node: 24 } }, /engines\.node не задан строкой \(number\)/],
-    ['engines.node null', { engines: { node: null } }, /engines\.node не задан строкой \(null\)/],
-    ['манифест не объект', '[]', /: манифест не объект \(массив\)/],
-  ])('ближайший манифест неверной формы (%s) — отказ, а не «поищем выше»', (_, manifest, reason) => {
-    const service = join(root, 'packages', 'svc');
-    const serviceManifest = write(service, manifest);
-    write(root, { name: 'mono', engines: { node: '>=24.0.0' } });
+    ['not JSON', '{', /not JSON/],
+    // "engines is not an object", not "engines.node is not set": it is set, but of the wrong shape.
+    ['engines as a string', { engines: '>=24.0.0' }, /: engines is not an object \(string\)/],
+    ['engines as an array', { engines: ['>=24.0.0'] }, /: engines is not an object \(array\)/],
+    ['engines null', { engines: null }, /: engines is not an object \(null\)/],
+    [
+      'engines.node is not a string',
+      { engines: { node: 24 } },
+      /engines\.node is not set as a string \(number\)/,
+    ],
+    ['engines.node null', { engines: { node: null } }, /engines\.node is not set as a string \(null\)/],
+    ['the manifest is not an object', '[]', /: the manifest is not an object \(array\)/],
+  ])(
+    'the nearest manifest of the wrong shape (%s) — a refusal, not "let us look higher"',
+    (_, manifest, reason) => {
+      const service = join(root, 'packages', 'svc');
+      const serviceManifest = write(service, manifest);
+      write(root, { name: 'mono', engines: { node: '>=24.0.0' } });
 
-    const result = checkSupportedNode({ from: service, version: '24.0.0' });
+      const result = checkSupportedNode({ from: service, version: '24.0.0' });
 
-    expect(result.ok).toBe(false);
-    expect(result.ok ? '' : result.reason).toMatch(reason);
-    expect(result.ok ? '' : result.reason).toContain(serviceManifest);
-  });
+      expect(result.ok).toBe(false);
+      expect(result.ok ? '' : result.reason).toMatch(reason);
+      expect(result.ok ? '' : result.reason).toContain(serviceManifest);
+    },
+  );
 
-  it('ни в одном манифесте до корня ФС нет engines.node — отказ со списком проверенных', () => {
-    // Предусловие фикстуры: выше временного каталога манифеста нет.
+  it('no manifest up to the FS root has engines.node — a refusal with the list of checked ones', () => {
+    // A fixture precondition: there is no manifest above the temporary directory.
     const ancestors: string[] = [];
     for (let directory = dirname(root); ; directory = dirname(directory)) {
       if (existsSync(join(directory, 'package.json'))) {
@@ -187,11 +197,11 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
 
     expect(checkSupportedNode({ from: service, version: '24.0.0' })).toEqual({
       ok: false,
-      reason: `engines.node не задан ни в одном package.json выше ${service} (проверены: ${serviceManifest}, ${rootManifest}) — поддерживаемую версию Node не определить`,
+      reason: `engines.node is not set in any package.json above ${service} (checked: ${serviceManifest}, ${rootManifest}) — the supported Node version cannot be determined`,
     });
   });
 
-  it('без version — проверяется текущий процесс', () => {
+  it('without version — the current process is checked', () => {
     const manifestPath = write(root, { engines: { node: `>=${process.versions.node}` } });
 
     expect(checkSupportedNode({ from: root })).toEqual({
@@ -201,7 +211,7 @@ describe('checkSupportedNode: поиск engines.node вверх по дерев
     });
   });
 
-  it('проверка без побочных эффектов: ни stderr, ни process.exit на отказе', () => {
+  it('a check without side effects: neither stderr nor process.exit on a refusal', () => {
     const exit = jest.spyOn(process, 'exit').mockImplementation((code) => {
       throw new Error(`exit ${String(code)}`);
     });

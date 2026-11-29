@@ -12,8 +12,8 @@ import { readCgroupMemoryLimit } from './read-cgroup-memory-limit';
 import { unsupportedNodeReason } from './unsupported-node-reason';
 
 /**
- * Внешний аудит №2 (17.11.2026): утверждения, оказавшиеся правдой, — каждое
- * своим тестом. Каталоги проектов — из mkdtemp, снимаются в afterAll.
+ * External audit No. 2 (17.11.2026): the claims that turned out to be true — each
+ * with its own test. Project directories come from mkdtemp and are removed in afterAll.
  */
 const SRC = __dirname;
 const runtimeFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
@@ -34,16 +34,16 @@ afterAll(() => {
   }
 });
 
-describe('защита отказывает с причиной на Node без API новее ES2018 (Node 10)', () => {
-  it('выборка не выродилась: рантайм-файлы найдены', () => {
+describe('the guard refuses with a reason on a Node without APIs newer than ES2018 (Node 10)', () => {
+  it('the sample did not degenerate: the runtime files are found', () => {
     expect(runtimeFiles.length).toBeGreaterThan(8);
   });
 
   /**
-   * `lib: es2018` сборки API ES2019–ES2020 НЕ ловит: @types/node подключает
-   * `/// <reference lib="es2020" />` (замер: `flatMap` и `Object.fromEntries`
-   * компилируются, `findLast` и `Object.hasOwn` — нет). Поэтому имена API, которых
-   * нет в Node 10, ищутся в выводе транспиляции по дереву разбора.
+   * The build's `lib: es2018` does NOT catch ES2019–ES2020 APIs: @types/node pulls in
+   * `/// <reference lib="es2020" />` (measured: `flatMap` and `Object.fromEntries`
+   * compile, `findLast` and `Object.hasOwn` do not). That is why the names of APIs that
+   * Node 10 lacks are searched for in the transpilation output by the parse tree.
    */
   const NEWER_THAN_NODE_10 = [
     'flat',
@@ -59,7 +59,7 @@ describe('защита отказывает с причиной на Node без
     'replaceAll',
     'structuredClone',
   ];
-  /** Имена свойств и идентификаторов в выводе, кроме обращений через typeof (проверка наличия). */
+  /** Property and identifier names in the output, except accesses through typeof (a presence check). */
   const namesIn = (source: string): string[] => {
     const found: string[] = [];
     const visit = (node: unknown, guarded: boolean): void => {
@@ -90,7 +90,7 @@ describe('защита отказывает с причиной на Node без
     return found;
   };
 
-  it('вывод сборки не зовёт API новее Node 10 (кроме проверки наличия через typeof)', () => {
+  it('the build output does not call APIs newer than Node 10 (except a presence check through typeof)', () => {
     const offenders = runtimeFiles.flatMap((file) => {
       const output = ts.transpileModule(readFileSync(join(SRC, file), 'utf8'), {
         compilerOptions: { ...buildOptions(), removeComments: true },
@@ -103,13 +103,13 @@ describe('защита отказывает с причиной на Node без
     expect(offenders).toEqual([]);
   });
 
-  it('контроль гейта имён: flatMap в выводе находится, под typeof — нет', () => {
+  it('control of the name gate: flatMap in the output is found, under typeof it is not', () => {
     expect(
       namesIn('[1].flatMap(f); typeof Object.fromEntries;').filter((n) => NEWER_THAN_NODE_10.includes(n)),
     ).toEqual(['flatMap']);
   });
 
-  it('вывод сборки на Node без flat/flatMap/fromEntries — отказ «не входит», а не TypeError', () => {
+  it('the build output on a Node without flat/flatMap/fromEntries — the "is not within" refusal, not a TypeError', () => {
     const out = join(workspace, 'old-node-build');
     mkdirSync(out, { recursive: true });
     for (const file of runtimeFiles) {
@@ -125,7 +125,7 @@ describe('защита отказывает с причиной на Node без
     mkdirSync(project, { recursive: true });
     writeFileSync(join(project, 'package.json'), JSON.stringify({ engines: { node: '>=24.0.0' } }));
     writeFileSync(join(project, '.git'), 'gitdir: elsewhere\n');
-    // API, которых нет в Node 10: удаляются до загрузки защиты.
+    // APIs that Node 10 lacks: they are deleted before the guard loads.
     const strip =
       'delete Array.prototype.flat; delete Array.prototype.flatMap; delete Object.fromEntries;' +
       'delete String.prototype.matchAll; delete Promise.allSettled;';
@@ -141,14 +141,14 @@ describe('защита отказывает с причиной на Node без
     );
     expect({ status: run.status, stderr: run.stderr }).toEqual({ status: 0, stderr: '' });
     const result = JSON.parse(run.stdout) as { ok: boolean; reason?: string };
-    expect({ ok: result.ok, reason: result.reason?.includes('Node 10.24.1 не входит') }).toEqual({
+    expect({ ok: result.ok, reason: result.reason?.includes('Node 10.24.1 is not within') }).toEqual({
       ok: false,
       reason: true,
     });
   });
 });
 
-describe('потолок памяти cgroup: своя cgroup процесса, предки, v1 hierarchical', () => {
+describe("the cgroup memory cap: the process's own cgroup, ancestors, v1 hierarchical", () => {
   const reader =
     (files: Record<string, string>) =>
     (path: string): string => {
@@ -161,12 +161,12 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
 
   it.each([
     [
-      'v2, --cgroupns=host: корень без memory.max, своя cgroup с потолком (замер docker)',
+      'v2, --cgroupns=host: a root without memory.max, the own cgroup with a cap (a docker measurement)',
       { '/proc/self/cgroup': '0::/docker/abc\n', '/sys/fs/cgroup/docker/abc/memory.max': '268435456\n' },
       268_435_456,
     ],
     [
-      'v2, лимит на уровне пода, у контейнера max',
+      'v2, the limit at the pod level, the container has max',
       {
         '/proc/self/cgroup': '0::/kubepods/pod1/c1\n',
         '/sys/fs/cgroup/kubepods/pod1/c1/memory.max': 'max\n',
@@ -176,7 +176,7 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
       536_870_912,
     ],
     [
-      'v2, у предка потолок меньше своего — действует меньший',
+      'v2, an ancestor has a cap smaller than its own — the smaller one applies',
       {
         '/proc/self/cgroup': '0::/a/b\n',
         '/sys/fs/cgroup/a/b/memory.max': '1073741824\n',
@@ -185,17 +185,13 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
       536_870_912,
     ],
     [
-      'v2, --cgroupns=private: своя cgroup — корень монтирования',
+      'v2, --cgroupns=private: the own cgroup is the mount root',
       { '/proc/self/cgroup': '0::/\n', '/sys/fs/cgroup/memory.max': '268435456\n' },
       268_435_456,
     ],
+    ['v2, no cap anywhere', { '/proc/self/cgroup': '0::/a\n', '/sys/fs/cgroup/a/memory.max': 'max\n' }, null],
     [
-      'v2, без потолка нигде',
-      { '/proc/self/cgroup': '0::/a\n', '/sys/fs/cgroup/a/memory.max': 'max\n' },
-      null,
-    ],
-    [
-      'v1: hierarchical_memory_limit своей cgroup (ядро учло предков)',
+      'v1: hierarchical_memory_limit of the own cgroup (the kernel accounted for the ancestors)',
       {
         '/proc/self/cgroup': '12:memory:/svc/app\n11:cpu,cpuacct:/svc/app\n',
         '/sys/fs/cgroup/memory/svc/app/memory.stat': 'cache 0\nhierarchical_memory_limit 402653184\n',
@@ -204,7 +200,7 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
       402_653_184,
     ],
     [
-      'v1, docker без cgroupns: своя cgroup смонтирована корнем',
+      'v1, docker without cgroupns: the own cgroup is mounted as the root',
       {
         '/proc/self/cgroup': '12:memory:/docker/abc\n',
         '/sys/fs/cgroup/memory/memory.stat': 'hierarchical_memory_limit 268435456\n',
@@ -212,7 +208,7 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
       268_435_456,
     ],
     [
-      'без /proc/self/cgroup: max в v2 не обрывает поиск, v1 ниже — потолок',
+      'without /proc/self/cgroup: max in v2 does not stop the search, v1 below — the cap',
       {
         '/sys/fs/cgroup/memory.max': 'max\n',
         '/sys/fs/cgroup/memory/memory.limit_in_bytes': '268435456\n',
@@ -224,8 +220,8 @@ describe('потолок памяти cgroup: своя cgroup процесса, 
   });
 });
 
-describe('поиск манифеста: корень рабочего пространства без package.json', () => {
-  it('pnpm-workspace.yaml в каталоге без манифеста — граница: engines выше (домашний каталог) не судит', () => {
+describe('manifest search: a workspace root without package.json', () => {
+  it('pnpm-workspace.yaml in a directory without a manifest is a boundary: engines above it (the home directory) does not judge', () => {
     const home = join(workspace, 'home');
     const root = join(home, 'repo');
     const pkg = join(root, 'packages', 'app');
@@ -236,11 +232,11 @@ describe('поиск манифеста: корень рабочего прос�
     const result = checkSupportedNode({ from: pkg, version: '24.22.1' });
     expect({
       ok: result.ok,
-      atRoot: !result.ok && result.reason.includes(`рабочего пространства ${root}`),
+      atRoot: !result.ok && result.reason.includes(`workspace root ${root}`),
     }).toEqual({ ok: false, atRoot: true });
   });
 
-  it('только devEngines.runtime — отказ с подсказкой, что для старта нужен engines.node', () => {
+  it('only devEngines.runtime — a refusal with a hint that the startup needs engines.node', () => {
     const root = join(workspace, 'dev-engines');
     mkdirSync(root, { recursive: true });
     writeFileSync(
@@ -249,11 +245,11 @@ describe('поиск манифеста: корень рабочего прос�
     );
     writeFileSync(join(root, '.git'), 'gitdir: elsewhere\n');
     const result = checkSupportedNode({ from: root, version: '24.22.1' });
-    expect(!result.ok && result.reason.includes('задан только devEngines.runtime')).toBe(true);
+    expect(!result.ok && result.reason.includes('only devEngines.runtime is set')).toBe(true);
   });
 });
 
-describe('предрелизная сборка Node — причина про метку, а не «не разобрать»', () => {
+describe('a prerelease Node build — the reason is about the tag, not "cannot be parsed"', () => {
   it.each(['24.0.0-rc.0', '25.0.0-nightly20251101abcdef', '24.0.0-pre'])('%s', (version) => {
     const reason = unsupportedNodeReason(
       version,
@@ -261,8 +257,8 @@ describe('предрелизная сборка Node — причина про �
       'package.json',
     );
     expect({
-      prerelease: reason?.includes('предрелизная или ночная сборка'),
-      unparsed: reason?.includes('не разобрать'),
+      prerelease: reason?.includes('is a prerelease or nightly build'),
+      unparsed: reason?.includes('cannot be parsed'),
     }).toEqual({
       prerelease: true,
       unparsed: false,
@@ -270,7 +266,7 @@ describe('предрелизная сборка Node — причина про �
   });
 });
 
-describe('OpenSSL: покомпонентно и с буквенным патчем', () => {
+describe('OpenSSL: component-wise and with a letter patch', () => {
   const facts = (openssl: string) => ({
     openssl,
     icu: '77.1',
@@ -281,17 +277,17 @@ describe('OpenSSL: покомпонентно и с буквенным патч�
 
   it.each([
     ['1.1.1w', '1.1.1k', []],
-    ['1.1.1k', '1.1.1w', ['OpenSSL 1.1.1k ниже требуемого 1.1.1w']],
-    ['1.1.1', '1.1.1a', ['OpenSSL 1.1.1 ниже требуемого 1.1.1a']],
+    ['1.1.1k', '1.1.1w', ['OpenSSL 1.1.1k is below the required 1.1.1w']],
+    ['1.1.1', '1.1.1a', ['OpenSSL 1.1.1 is below the required 1.1.1a']],
     ['0.9.8zh', '0.9.8z', []],
     ['3.1000.0', '3.999.0', []],
-    ['3.0.1000', '3.1.0', ['OpenSSL 3.0.1000 ниже требуемого 3.1.0']],
-  ])('процесс %s, требуется ≥ %s → %p', (actual, floor, expected) => {
+    ['3.0.1000', '3.1.0', ['OpenSSL 3.0.1000 is below the required 3.1.0']],
+  ])('the process %s, ≥ %s required → %p', (actual, floor, expected) => {
     expect(nodeEnvironmentReasons({ minOpenssl: floor }, facts(actual))).toEqual(expected);
   });
 });
 
-describe('heapWithinCgroup: куча V8 больше потолка cgroup — отказ', () => {
+describe('heapWithinCgroup: a V8 heap above the cgroup cap — a refusal', () => {
   const base = { openssl: '3.0.17', icu: '77.1', fullIcu: true, platform: 'linux', arch: 'x64' };
   const MIB = 1024 * 1024;
 
@@ -300,13 +296,13 @@ describe('heapWithinCgroup: куча V8 больше потолка cgroup — �
     [{ heapLimitBytes: 256 * MIB, cgroupMemoryBytes: 512 * MIB }, 0],
     [{ heapLimitBytes: 2048 * MIB, cgroupMemoryBytes: null }, 0],
     [{}, 1],
-  ])('%p → причин %p', (memory, count) => {
+  ])('%p → %p reasons', (memory, count) => {
     expect(nodeEnvironmentReasons({ heapWithinCgroup: true }, { ...base, ...memory })).toHaveLength(count);
   });
 });
 
-describe('вход предзагрузки @hoshinotatsuya/node-guard/preload', () => {
-  it('отказывает ДО загрузки главного скрипта по engines его проекта; подходящий Node — главный выполняется', () => {
+describe('the preload entry point @hoshinotatsuya/node-guard/preload', () => {
+  it("refuses BEFORE the main script loads by its project's engines; on a suitable Node the main script runs", () => {
     const project = join(workspace, 'preload-project');
     mkdirSync(join(project, 'dist'), { recursive: true });
     writeFileSync(join(project, '.git'), 'gitdir: elsewhere\n');
@@ -339,18 +335,18 @@ describe('вход предзагрузки @hoshinotatsuya/node-guard/preload',
     const refused = run('<1.0.0');
     const allowed = run(`>=${process.versions.node}`);
     expect({
-      refused: [refused.status, refused.stdout, refused.stderr.startsWith('APP: запуск отменён')],
+      refused: [refused.status, refused.stdout, refused.stderr.startsWith('APP: startup cancelled')],
       allowed: [allowed.status, allowed.stdout],
     }).toEqual({ refused: [1, '', true], allowed: [0, 'MAIN'] });
-    // Не выродилось: процесс Node действительно запускался.
+    // Did not degenerate: the Node process really was started.
     expect(execFileSync(process.execPath, ['-e', 'process.stdout.write("ok")'], { encoding: 'utf8' })).toBe(
       'ok',
     );
   });
 });
 
-describe('мелкие края', () => {
-  it('словарь синтаксиса диапазона заморожен глубоко (как NODE_RANGE_OPERATOR)', () => {
+describe('small edges', () => {
+  it('the range syntax vocabulary is frozen deeply (like NODE_RANGE_OPERATOR)', () => {
     const { NODE_RANGE_SYNTAX } = jest.requireActual<
       typeof import('./constants/node-range-operator.constant')
     >('./constants/node-range-operator.constant');
@@ -360,9 +356,9 @@ describe('мелкие края', () => {
     ]);
   });
 
-  it('Node без availableParallelism и с пустым os.cpus() — одно ядро, а не ноль', () => {
+  it('a Node without availableParallelism and with an empty os.cpus() — one core, not zero', () => {
     const os = jest.requireActual<typeof import('os')>('os');
-    // Node до 18.14: функции нет вовсе. jest.replaceProperty функцию не подменяет — свойство вручную.
+    // Node before 18.14: the function does not exist at all. jest.replaceProperty does not substitute a function — the property by hand.
     const saved = Object.getOwnPropertyDescriptor(os, 'availableParallelism');
     Object.defineProperty(os, 'availableParallelism', {
       value: undefined,

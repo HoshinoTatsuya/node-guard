@@ -1,10 +1,10 @@
 import type { OpensslVersion } from './types/openssl-version.type';
 
 /**
- * Версия OpenSSL для сравнения: `3.0.17+quic` → [3, 0, 17, ''], `1.1.1w` →
- * [1, 1, 1, 'w'], `3.0` → [3, 0, 0, '']; не начинается с `X.Y` — null.
- * Буквенный патч OpenSSL 1.x (`1.1.1a` … `1.1.1w`, у 0.9.8 — до `zh`) — часть
- * версии, а не мусор: `1.1.1w` новее `1.1.1k`.
+ * An OpenSSL version for comparison: `3.0.17+quic` → [3, 0, 17, ''], `1.1.1w` →
+ * [1, 1, 1, 'w'], `3.0` → [3, 0, 0, '']; does not start with `X.Y` — null.
+ * The letter patch of OpenSSL 1.x (`1.1.1a` … `1.1.1w`, for 0.9.8 — up to `zh`) is part
+ * of the version, not garbage: `1.1.1w` is newer than `1.1.1k`.
  */
 export function opensslVersion(text: string): OpensslVersion | null {
   const match = /^(\d+)\.(\d+)(?:\.(\d+)([a-z]*))?/.exec(text);

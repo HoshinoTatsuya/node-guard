@@ -1,26 +1,26 @@
-// Без схемы `node:` — защита выполняется и на старом Node (см. check-supported-node.ts).
-// biome-ignore lint/style/useNodejsImportProtocol: см. комментарий выше
+// Without the `node:` scheme — the guard runs on an old Node too (see check-supported-node.ts).
+// biome-ignore lint/style/useNodejsImportProtocol: see the comment above
 import { readFileSync } from 'fs';
 
 import { cgroupAncestors } from './cgroup-ancestors';
 import { CGROUP } from './constants/cgroup.constant';
 
 /**
- * Потолок памяти cgroup процесса, байт; null — потолка нет (`max`, значение
- * «без ограничения» cgroup v1) или cgroup не найден (не Linux, не контейнер).
+ * The process's cgroup memory cap, bytes; null — there is no cap (`max`, the cgroup v1
+ * "unlimited" value) or no cgroup was found (not Linux, not a container).
  *
- * Своя cgroup процесса — из `/proc/self/cgroup`, а не корень `/sys/fs/cgroup`:
- * при `--cgroupns=host`, в юните systemd с `MemoryMax=` и во вложенной cgroup
- * корень — это корень хоста (у него `memory.max` нет вовсе), и потолок не
- * находился (замер: контейнер `--memory=256m --cgroupns=host` — null).
- *  - v2 (`0::<путь>`): `memory.max` своей cgroup и КАЖДОЙ родительской до
- *    корня — действует наименьший (лимит пода поверх контейнера без своего);
- *  - v1 (контроллер `memory`): `hierarchical_memory_limit` из `memory.stat` —
- *    ядро уже учло предков; нет — `memory.limit_in_bytes`; своя cgroup не
- *    смонтирована (docker без cgroupns монтирует свою как корень) — то же
- *    в корне монтирования.
- * `/proc/self/cgroup` не читается (не Linux, свой `read` в тестах) — прежний
- * путь: корневые файлы v2, затем v1; `max` в первом больше не обрывает поиск.
+ * The process's own cgroup comes from `/proc/self/cgroup`, not the root `/sys/fs/cgroup`:
+ * with `--cgroupns=host`, in a systemd unit with `MemoryMax=` and in a nested cgroup
+ * the root is the host's root (it has no `memory.max` at all), and the cap was not
+ * found (measured: a container `--memory=256m --cgroupns=host` — null).
+ *  - v2 (`0::<path>`): `memory.max` of the own cgroup and of EACH parent up to the
+ *    root — the smallest one applies (a pod limit on top of a container without its own);
+ *  - v1 (the `memory` controller): `hierarchical_memory_limit` from `memory.stat` —
+ *    the kernel has already accounted for the ancestors; if absent — `memory.limit_in_bytes`; the own cgroup is not
+ *    mounted (docker without cgroupns mounts its own as the root) — the same
+ *    at the mount root.
+ * `/proc/self/cgroup` cannot be read (not Linux, a custom `read` in tests) — the old
+ * path: the v2 root files, then v1; `max` in the first one no longer stops the search.
  */
 export function readCgroupMemoryLimit(
   read: (path: string) => string = (path) => readFileSync(path, 'utf8'),
@@ -32,10 +32,10 @@ export function readCgroupMemoryLimit(
       return null;
     }
   };
-  /** Число байт потолка или null («без ограничения» или не число). */
+  /** The number of bytes of the cap, or null ("unlimited" or not a number). */
   const limitOf = (text: string): number | null => {
     const value = Number(text);
-    // v1 без ограничения пишет почти 2^63, выровненное по странице.
+    // v1 without a limit writes almost 2^63 aligned to a page.
     return text === 'max' ||
       text === '' ||
       !Number.isFinite(value) ||

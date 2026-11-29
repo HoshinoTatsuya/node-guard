@@ -5,11 +5,11 @@ import type { NodeEnvironmentRequirements } from './types/node-environment-requi
 import { valueText } from './value-text';
 
 /**
- * Почему среда не подходит — по причине на каждое невыполненное требование;
- * пустой список — подходит. Опечатка в требованиях (OpenSSL не `X.Y[.Z[буквы]]`,
- * пустой список платформ) — исключение: молча пропущенное требование хуже
- * отказа. «Не смогли определить» (сборка без crypto или без Intl, нет фактов о
- * памяти при `heapWithinCgroup`) — отказ.
+ * Why the environment does not fit — a reason for each unmet requirement;
+ * an empty list means it fits. A typo in the requirements (OpenSSL not `X.Y[.Z[letters]]`,
+ * an empty platform list) is an exception: a silently skipped requirement is worse than
+ * a refusal. "Could not determine" (a build without crypto or without Intl, no facts about
+ * memory with `heapWithinCgroup`) is a refusal.
  */
 export function nodeEnvironmentReasons(
   requirements: NodeEnvironmentRequirements,
@@ -17,8 +17,8 @@ export function nodeEnvironmentReasons(
     Partial<Pick<NodeEnvironment, 'heapLimitBytes' | 'cgroupMemoryBytes'>>,
 ): string[] {
   const reasons: string[] = [];
-  // Текст значения настройки для отказа: JSON.stringify бросает на BigInt,
-  // цикле и бросающем toJSON — и «опечатка в требованиях» стала бы TypeError.
+  // The text of a setting value for a refusal: JSON.stringify throws on a BigInt,
+  // a cycle and a throwing toJSON — and "a typo in the requirements" would become a TypeError.
   const shown = (value: unknown): string => {
     try {
       return String(JSON.stringify(value));
@@ -32,8 +32,8 @@ export function nodeEnvironmentReasons(
     ['arches', arches],
   ] as const) {
     if (list !== undefined && (!Array.isArray(list) || list.length === 0)) {
-      // Пустой список — не «без ограничений», а опечатка в настройках.
-      throw new Error(`${name} — непустой список, получено ${shown(list)}`);
+      // An empty list is not "no restrictions" but a typo in the settings.
+      throw new Error(`${name} must be a non-empty list, got ${shown(list)}`);
     }
   }
   if (requirements.minOpenssl !== undefined) {
@@ -44,44 +44,46 @@ export function nodeEnvironmentReasons(
         : null;
     if (floor === null) {
       throw new Error(
-        `minOpenssl — версия X.Y, X.Y.Z или X.Y.Z с буквенным патчем (1.1.1w), получено «${valueText(requirements.minOpenssl)}»`,
+        `minOpenssl must be a version X.Y, X.Y.Z or X.Y.Z with a letter patch (1.1.1w), got "${valueText(requirements.minOpenssl)}"`,
       );
     }
     const actual = typeof environment.openssl === 'string' ? opensslVersion(environment.openssl) : null;
     if (actual === null) {
       reasons.push(
-        `версию OpenSSL не определить («${valueText(environment.openssl)}»), требуется ≥ ${requirements.minOpenssl}`,
+        `the OpenSSL version cannot be determined ("${valueText(environment.openssl)}"), ≥ ${requirements.minOpenssl} is required`,
       );
     } else if (compareOpensslVersions(actual, floor) < 0) {
-      reasons.push(`OpenSSL ${String(environment.openssl)} ниже требуемого ${requirements.minOpenssl}`);
+      reasons.push(`OpenSSL ${String(environment.openssl)} is below the required ${requirements.minOpenssl}`);
     }
   }
   if (requirements.fullIcu === true && !environment.fullIcu) {
     reasons.push(
       environment.icu === undefined
-        ? 'Node собран без ICU (Intl), требуется полный ICU'
-        : `ICU ${environment.icu} без полных данных (small-icu): локали, кроме английской, недоступны`,
+        ? 'Node is built without ICU (Intl), full ICU is required'
+        : `ICU ${environment.icu} without full data (small-icu): locales other than English are unavailable`,
     );
   }
   if (platforms !== undefined && platforms.indexOf(environment.platform) < 0) {
     reasons.push(
-      `платформа ${environment.platform} вне разрешённых (${platforms.map(valueText).join(', ')})`,
+      `platform ${environment.platform} is not among the allowed ones (${platforms.map(valueText).join(', ')})`,
     );
   }
   if (arches !== undefined && arches.indexOf(environment.arch) < 0) {
-    reasons.push(`архитектура ${environment.arch} вне разрешённых (${arches.map(valueText).join(', ')})`);
+    reasons.push(
+      `architecture ${environment.arch} is not among the allowed ones (${arches.map(valueText).join(', ')})`,
+    );
   }
   if (requirements.heapWithinCgroup === true) {
     const { heapLimitBytes, cgroupMemoryBytes } = environment;
     if (heapLimitBytes === undefined || cgroupMemoryBytes === undefined) {
       reasons.push(
-        'потолок кучи V8 и cgroup не определить (нет фактов о памяти), требуется heapWithinCgroup',
+        'the V8 heap cap and the cgroup cap cannot be determined (no facts about memory), heapWithinCgroup is required',
       );
     } else if (cgroupMemoryBytes !== null && heapLimitBytes > cgroupMemoryBytes) {
       const MIB = 1024 * 1024;
       reasons.push(
-        `куча V8 ${Math.round(heapLimitBytes / MIB)} МиБ больше потолка cgroup ${Math.round(cgroupMemoryBytes / MIB)} МиБ: ` +
-          'сборщик мусора не успеет до OOM-killer — задайте --max-old-space-size меньше потолка',
+        `the V8 heap of ${Math.round(heapLimitBytes / MIB)} MiB is above the cgroup cap of ${Math.round(cgroupMemoryBytes / MIB)} MiB: ` +
+          'the garbage collector will not make it before the OOM killer — set --max-old-space-size below the cap',
       );
     }
   }

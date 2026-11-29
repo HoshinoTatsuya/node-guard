@@ -1,9 +1,9 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Операторы сравнения, к которым сводится любая запись диапазона
- * (`parseNodeRange`): `~`, `^`, `x`, частичные версии и диапазоны через дефис
- * раскрываются в пары этих сравнений по семантике semver.
+ * The comparison operators any range notation is reduced to
+ * (`parseNodeRange`): `~`, `^`, `x`, partial versions and hyphen ranges
+ * are expanded into pairs of these comparisons by the semver semantics.
  */
 export const NODE_RANGE_OPERATOR = {
   greaterOrEqual: '>=',
@@ -15,16 +15,16 @@ export const NODE_RANGE_OPERATOR = {
 
 export type NodeRangeOperator = (typeof NODE_RANGE_OPERATOR)[keyof typeof NODE_RANGE_OPERATOR];
 
-/** Синтаксис записи диапазона: то, с чем сравнивает разборщик. */
+/** The range notation syntax: what the parser compares against. */
 export const NODE_RANGE_SYNTAX = {
-  /** Наборы диапазона: `A || B` — пускает, если пускает любой. */
+  /** Range sets: `A || B` lets a version through if any of them does. */
   union: '||',
-  /** `~X.Y.Z` — до следующего минора; `~>` — тот же оператор. */
+  /** `~X.Y.Z` — up to the next minor; `~>` is the same operator. */
   tilde: '~',
   tildeAlias: '~>',
-  /** `^X.Y.Z` — до следующего мажора (у мажора 0 — уже). */
+  /** `^X.Y.Z` — up to the next major (narrower with major 0). */
   caret: '^',
-  /** Подстановка в части версии: `24.x`, `24.X`, `24.*`. */
+  /** A wildcard in a version part: `24.x`, `24.X`, `24.*`. */
   wildcards: ['x', 'X', '*'],
 } as const;
 

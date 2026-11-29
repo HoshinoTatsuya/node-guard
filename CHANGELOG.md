@@ -5,6 +5,21 @@ All notable changes to this package are documented here. The format follows
 with the pre-1.0 rule that a minor version may break the API (each such version has a
 **Migration** section).
 
+## [0.5.0] — 2026-11-29
+
+### Changed (breaking)
+- All messages are now in English: refusal reasons (`checkSupportedNode().reason`,
+  `unsupportedNodeReason`, `nodeEnvironmentReasons`), the startup refusal line
+  (`<label>: startup cancelled — <reason>`, previously Russian), thrown error texts, the
+  `nodeEnvironmentReport` line (`… icu 77.1 full) linux/x64, V8 heap 2096 MiB, cgroup 512 MiB, cpus 2`),
+  code comments and test names. This is breaking for anyone who matches message text or parses the
+  report line; use `ok` and the structured `readNodeEnvironment()` fields instead.
+
+### Migration
+- Replace filters or assertions on the old Russian texts (the startup refusal line, the "is not
+  within engines.node" reason, the report line) with the new English texts or, better, with `ok` /
+  `readNodeEnvironment()`.
+
 ## [0.4.2] — 2026-11-21
 
 ### Changed
