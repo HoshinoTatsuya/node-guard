@@ -183,6 +183,10 @@ pnpm test            # all specs through jest-groups: groups of ≤300 tests, �
 pnpm build && pnpm run env:docker   # optional: the environment report in a Linux container (needs Docker)
 ```
 
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](./SECURITY.md); please do not open a public issue for one.
+
 ## License
 
 [MIT](LICENSE) © 2026 Hoshino Tatsuya

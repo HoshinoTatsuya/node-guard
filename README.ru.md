@@ -181,6 +181,10 @@ pnpm test            # все спеки через jest-groups: группы �
 pnpm build && pnpm run env:docker   # необязательно: отчёт среды в Linux-контейнере (нужен Docker)
 ```
 
+## Безопасность
+
+Об уязвимостях сообщайте закрыто, как описано в [SECURITY.md](./SECURITY.md); пожалуйста, не открывайте для этого публичный issue.
+
 ## Лицензия
 
 [MIT](LICENSE) © 2026 Hoshino Tatsuya
